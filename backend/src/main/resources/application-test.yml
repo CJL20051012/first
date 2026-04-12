@@ -1,0 +1,23 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:financial_assistant_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+knife4j:
+  enable: false
+
+security:
+  login-rate-limit:
+    max-fail-count: 3
+    window-seconds: 30
+
+app:
+  data:
+    mode: mock
+  sync:
+    startup-enabled: false

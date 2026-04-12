@@ -1,0 +1,67 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:mock}
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/financial_assistant?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  secret: ${JWT_SECRET:test-secret-key-that-is-at-least-32-bytes-long!!}
+  expiration: 86400000
+
+knife4j:
+  enable: true
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+security:
+  login-rate-limit:
+    max-fail-count: 5
+    window-seconds: 60
+
+app:
+  data:
+    mode: ${APP_DATA_MODE:mock}
+    watchlist: ${APP_WATCHLIST:600519,000858,601318,600036}
+  sync:
+    startup-enabled: ${APP_SYNC_STARTUP_ENABLED:true}
+    stock-basics-cron: ${APP_SYNC_STOCK_BASICS_CRON:0 0 6 * * *}
+    quote-cron: ${APP_SYNC_QUOTE_CRON:0 0 18 * * MON-FRI}
+    financial-cron: ${APP_SYNC_FINANCIAL_CRON:0 0 19 * * MON-FRI}
+    financial-years: ${APP_SYNC_FINANCIAL_YEARS:6}
+
+akshare:
+  python-command: ${AKSHARE_PYTHON_COMMAND:python}
+  script-path: ${AKSHARE_SCRIPT_PATH:scripts/akshare_sync.py}
+  timeout-millis: ${AKSHARE_TIMEOUT_MILLIS:120000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always

@@ -1,0 +1,11 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+app:
+  data:
+    mode: real
+
+knife4j:
+  enable: true

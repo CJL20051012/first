@@ -1,0 +1,101 @@
+﻿import { defineStore } from 'pinia'
+import { getFinancialTrend, getStockDetail, getStockList } from '@/api/stock.js'
+
+export const useStockStore = defineStore('stock', {
+  state: () => ({
+    hotStocks: [],
+    hotStocksLoading: false,
+    hotStocksError: '',
+    currentStock: null,
+    financialTrend: [],
+    financialDataByYear: {},
+    detailLoading: false,
+    detailError: '',
+    trendLoading: false,
+    trendError: '',
+    selectedYear: 2024,
+    selectedTab: 'profitability'
+  }),
+
+  actions: {
+    async fetchHotStocks() {
+      this.hotStocksLoading = true
+      this.hotStocksError = ''
+
+      try {
+        const stocks = await getStockList()
+        this.hotStocks = Array.isArray(stocks) ? stocks.slice(0, 4) : []
+        return this.hotStocks
+      } catch (error) {
+        this.hotStocks = []
+        this.hotStocksError = error?.message || '热门股票加载失败'
+        throw error
+      } finally {
+        this.hotStocksLoading = false
+      }
+    },
+
+    async fetchStockData(code) {
+      this.detailLoading = true
+      this.trendLoading = true
+      this.detailError = ''
+      this.trendError = ''
+
+      const [detailResult, trendResult] = await Promise.allSettled([
+        getStockDetail(code),
+        getFinancialTrend(code)
+      ])
+
+      if (detailResult.status !== 'fulfilled') {
+        this.resetDetailState()
+        this.detailError = detailResult.reason?.message || '股票详情加载失败'
+        return
+      }
+
+      this.currentStock = detailResult.value
+      this.detailLoading = false
+
+      if (trendResult.status === 'fulfilled') {
+        const trend = Array.isArray(trendResult.value)
+          ? [...trendResult.value].sort((a, b) => a.year - b.year)
+          : []
+
+        this.financialTrend = trend
+        this.financialDataByYear = Object.fromEntries(trend.map((item) => [item.year, item]))
+
+        if (trend.length > 0 && !this.financialDataByYear[this.selectedYear]) {
+          this.selectedYear = trend[trend.length - 1].year
+        }
+      } else {
+        this.financialTrend = []
+        this.financialDataByYear = {}
+        this.trendError = trendResult.reason?.message || '财务趋势加载失败'
+      }
+
+      this.trendLoading = false
+    },
+
+    resetDetailState() {
+      this.currentStock = null
+      this.financialTrend = []
+      this.financialDataByYear = {}
+      this.detailLoading = false
+      this.detailError = ''
+      this.trendLoading = false
+      this.trendError = ''
+    },
+
+    setYear(year) {
+      this.selectedYear = year
+    },
+
+    setTab(tab) {
+      this.selectedTab = tab
+    }
+  },
+
+  getters: {
+    financialLoading: (state) => state.detailLoading || state.trendLoading,
+    financialError: (state) => state.detailError || state.trendError
+  }
+})

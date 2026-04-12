@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Frontend tests
+        run: npm run test
+
+      - name: Frontend build
+        run: npm run build
+
+      - name: Frontend Docker build
+        run: docker build --build-arg VITE_API_BASE_URL=/api -t financial-assistant-frontend .
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Backend tests
+        run: backend\mvnw.cmd test
+
+      - name: Backend compile
+        run: backend\mvnw.cmd -q -DskipTests compile
+
+      - name: Backend Docker build
+        run: docker build -t financial-assistant-backend .\backend

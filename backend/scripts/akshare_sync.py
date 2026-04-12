@@ -1,0 +1,434 @@
+#!/usr/bin/env python
+import argparse
+import json
+import math
+import os
+import socket
+import sys
+from datetime import date, datetime, timedelta
+
+
+def disable_proxy():
+    for key in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+    ):
+        os.environ[key] = ""
+    os.environ["NO_PROXY"] = "*"
+    os.environ["no_proxy"] = "*"
+
+
+disable_proxy()
+
+_getaddrinfo = socket.getaddrinfo
+
+
+def _prefer_ipv4(host, port, family=0, type=0, proto=0, flags=0):
+    infos = _getaddrinfo(host, port, family, type, proto, flags)
+    ipv4_infos = [info for info in infos if info[0] == socket.AF_INET]
+    return ipv4_infos or infos
+
+
+socket.getaddrinfo = _prefer_ipv4
+
+import requests  # noqa: E402
+import akshare as ak  # noqa: E402
+import pandas as pd  # noqa: E402
+
+
+_session_init = requests.sessions.Session.__init__
+
+
+def _disable_proxy_session_init(self, *args, **kwargs):
+    _session_init(self, *args, **kwargs)
+    self.trust_env = False
+
+
+requests.sessions.Session.__init__ = _disable_proxy_session_init
+
+
+DATE_COL = "\u65e5\u671f"
+CLOSE_COL = "\u6536\u76d8"
+CHANGE_PERCENT_COL = "\u6da8\u8dcc\u5e45"
+METRIC_COL = "\u6307\u6807"
+REVENUE_KEY = "\u8425\u4e1a\u603b\u6536\u5165"
+NET_PROFIT_KEY = "\u5f52\u6bcd\u51c0\u5229\u6da6"
+CASHFLOW_KEY = "\u7ecf\u8425\u73b0\u91d1\u6d41\u91cf\u51c0\u989d"
+GROSS_MARGIN_KEY = "\u9500\u552e\u6bdb\u5229\u7387(%)"
+ROE_KEY = "\u51c0\u8d44\u4ea7\u6536\u76ca\u7387(%)"
+DEBT_RATIO_KEY = "\u8d44\u4ea7\u8d1f\u503a\u7387(%)"
+YOY_REVENUE_KEY = "\u4e3b\u8425\u4e1a\u52a1\u6536\u5165\u589e\u957f\u7387(%)"
+YOY_NET_PROFIT_KEY = "\u51c0\u5229\u6da6\u589e\u957f\u7387(%)"
+
+
+def warn(message):
+    sys.stderr.write(f"[warn] {message}\n")
+
+
+def clean_scalar(value):
+    if value is None:
+        return None
+    if hasattr(value, "item"):
+        value = value.item()
+    if isinstance(value, pd.Timestamp):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, (datetime, date)):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, float):
+        if math.isnan(value) or math.isinf(value):
+            return None
+        return value
+    return value
+
+
+def clean_float(value):
+    value = clean_scalar(value)
+    if value in (None, "", "-", "--"):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def format_date(value):
+    text = str(clean_scalar(value) or "").strip()
+    if not text:
+        return ""
+    if len(text) == 8 and text.isdigit():
+        return f"{text[:4]}-{text[4:6]}-{text[6:8]}"
+    if len(text) >= 10 and text[4] == "-" and text[7] == "-":
+        return text[:10]
+    return text
+
+
+def to_exchange_code(code):
+    if code.startswith(("6", "9")):
+        return f"{code}.SH"
+    if code.startswith(("0", "2", "3")):
+        return f"{code}.SZ"
+    if code.startswith(("4", "8")):
+        return f"{code}.BJ"
+    raise ValueError(f"Unsupported stock code: {code}")
+
+
+def to_exchange(code):
+    if code.startswith(("6", "9")):
+        return "SSE"
+    if code.startswith(("0", "2", "3")):
+        return "SZSE"
+    if code.startswith(("4", "8")):
+        return "BSE"
+    raise ValueError(f"Unsupported stock code: {code}")
+
+
+def to_market(code):
+    if code.startswith("688"):
+        return "\u79d1\u521b\u677f"
+    if code.startswith(("300", "301")):
+        return "\u521b\u4e1a\u677f"
+    if code.startswith(("4", "8")):
+        return "\u5317\u4ea4\u6240"
+    return "\u4e3b\u677f"
+
+
+def parse_watchlist(raw):
+    if not raw:
+        return []
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def company_profile(symbol):
+    try:
+        profile_df = ak.stock_profile_cninfo(symbol=symbol)
+    except Exception as exc:  # pragma: no cover
+        warn(f"stock_profile_cninfo failed for {symbol}: {exc}")
+        return {}
+    if profile_df is None or profile_df.empty:
+        return {}
+    return {
+        "companyFullName": str(clean_scalar(profile_df.iloc[0].get("\u516c\u53f8\u540d\u79f0")) or "").strip(),
+        "industry": str(clean_scalar(profile_df.iloc[0].get("\u6240\u5c5e\u884c\u4e1a")) or "").strip(),
+        "listingDate": format_date(profile_df.iloc[0].get("\u4e0a\u5e02\u65e5\u671f")),
+        "website": str(clean_scalar(profile_df.iloc[0].get("\u5b98\u65b9\u7f51\u7ad9")) or "").strip(),
+        "area": str(clean_scalar(profile_df.iloc[0].get("\u6ce8\u518c\u5730\u5740")) or "").strip(),
+        "city": str(clean_scalar(profile_df.iloc[0].get("\u529e\u516c\u5730\u5740")) or "").strip(),
+    }
+
+
+def to_sina_symbol(code):
+    if code.startswith(("6", "9")):
+        return f"sh{code}"
+    if code.startswith(("0", "2", "3")):
+        return f"sz{code}"
+    if code.startswith(("4", "8")):
+        return f"bj{code}"
+    raise ValueError(f"Unsupported stock code: {code}")
+
+
+def fetch_stock_basics(watchlist):
+    basics_df = ak.stock_info_a_code_name()
+    records = []
+    watchlist_set = set(watchlist)
+
+    for _, row in basics_df.iterrows():
+        code = str(row["code"]).strip()
+        name = str(row["name"]).strip()
+        record = {
+            "code": code,
+            "name": name,
+            "companyFullName": name,
+            "industry": "",
+            "market": to_market(code),
+            "exchange": to_exchange(code),
+            "listingDate": "",
+            "website": "",
+            "area": "",
+            "city": "",
+            "tsCode": to_exchange_code(code),
+        }
+
+        if code in watchlist_set:
+            profile = company_profile(code)
+            record["companyFullName"] = profile.get("companyFullName") or name
+            record["industry"] = profile.get("industry") or ""
+            if profile.get("listingDate"):
+                record["listingDate"] = profile["listingDate"]
+            else:
+                try:
+                    record["listingDate"] = first_trading_date(code)
+                except Exception as exc:  # pragma: no cover
+                    warn(f"first_trading_date failed for {code}: {exc}")
+                    record["listingDate"] = ""
+            record["website"] = profile.get("website") or ""
+            record["area"] = profile.get("area") or ""
+            record["city"] = profile.get("city") or ""
+
+        records.append(record)
+
+    return records
+
+
+def daily_history(symbol, start_date):
+    end_date = date.today()
+    return ak.stock_zh_a_daily(
+        symbol=to_sina_symbol(symbol),
+        start_date=start_date.strftime("%Y%m%d"),
+        end_date=end_date.strftime("%Y%m%d"),
+        adjust="",
+    )
+
+
+def first_trading_date(symbol):
+    hist_df = daily_history(symbol, date(1990, 1, 1))
+    if hist_df is None or hist_df.empty:
+        return ""
+    return format_date(hist_df.iloc[0]["date"])
+
+
+def latest_hist_rows(symbol):
+    end_date = date.today()
+    start_date = end_date - timedelta(days=45)
+    hist_df = daily_history(symbol, start_date)
+    if hist_df is None or hist_df.empty:
+        return []
+    return hist_df.tail(2).to_dict("records")
+
+
+def fetch_quotes(watchlist):
+    records = []
+    for code in watchlist:
+        try:
+            hist_rows = latest_hist_rows(code)
+        except Exception as exc:  # pragma: no cover
+            warn(f"quote history failed for {code}: {exc}")
+            continue
+        if not hist_rows:
+            warn(f"quote history is empty for {code}")
+            continue
+        latest_row = hist_rows[-1]
+        previous_row = hist_rows[-2] if len(hist_rows) > 1 else None
+        latest_close = clean_float(latest_row["close"])
+        previous_close = clean_float(previous_row["close"]) if previous_row else None
+        change_percent = None
+        if latest_close is not None and previous_close not in (None, 0):
+            change_percent = (latest_close / previous_close - 1) * 100
+        outstanding_share = clean_float(latest_row.get("outstanding_share"))
+        records.append(
+            {
+                "code": code,
+                "tsCode": to_exchange_code(code),
+                "tradeDate": format_date(latest_row["date"]),
+                "closePrice": latest_close,
+                "changePercent": change_percent,
+                "pe": None,
+                "pb": None,
+                "marketValue": (
+                    latest_close * outstanding_share / 100000000
+                    if latest_close is not None and outstanding_share is not None
+                    else None
+                ),
+            }
+        )
+    return records
+
+
+def metric_row(frame, name):
+    filtered = frame.loc[frame[METRIC_COL] == name]
+    if filtered.empty:
+        return None
+    return filtered.iloc[0]
+
+
+def annual_columns(frame, min_year):
+    columns = []
+    for column in frame.columns:
+        text = str(column)
+        if len(text) == 8 and text.endswith("1231") and text.isdigit():
+            if int(text[:4]) >= min_year:
+                columns.append(text)
+    return sorted(columns)
+
+
+def annual_indicator_rows(frame, min_year):
+    if frame is None or frame.empty:
+        return []
+    result = []
+    for _, row in frame.iterrows():
+        date_text = format_date(row[DATE_COL])
+        if not date_text.endswith("-12-31"):
+            continue
+        if int(date_text[:4]) < min_year:
+            continue
+        result.append(row)
+    return result
+
+
+def metric_value_in_yi(row, column):
+    if row is None:
+        return None
+    value = clean_float(row[column])
+    if value is None:
+        return None
+    return value / 100000000
+
+
+def fetch_financials(symbol, years):
+    current_year = date.today().year
+    min_year = current_year - years
+    abstract_df = ak.stock_financial_abstract(symbol=symbol)
+    analysis_df = ak.stock_financial_analysis_indicator(symbol=symbol, start_year=str(min_year))
+
+    revenue_row = metric_row(abstract_df, REVENUE_KEY)
+    net_profit_row = metric_row(abstract_df, NET_PROFIT_KEY)
+    cashflow_row = metric_row(abstract_df, CASHFLOW_KEY)
+
+    records = {}
+    for column in annual_columns(abstract_df, min_year):
+        year = int(column[:4])
+        records[year] = {
+            "code": symbol,
+            "tsCode": to_exchange_code(symbol),
+            "year": year,
+            "reportDate": format_date(column),
+            "announcementDate": format_date(column),
+            "revenue": metric_value_in_yi(revenue_row, column),
+            "netProfit": metric_value_in_yi(net_profit_row, column),
+            "grossMargin": None,
+            "roe": None,
+            "debtRatio": None,
+            "operatingCashFlow": metric_value_in_yi(cashflow_row, column),
+            "yoyRevenue": None,
+            "yoyNetProfit": None,
+        }
+
+    for row in annual_indicator_rows(analysis_df, min_year):
+        date_text = format_date(row[DATE_COL])
+        year = int(date_text[:4])
+        record = records.setdefault(
+            year,
+            {
+                "code": symbol,
+                "tsCode": to_exchange_code(symbol),
+                "year": year,
+                "reportDate": date_text,
+                "announcementDate": date_text,
+                "revenue": None,
+                "netProfit": None,
+                "grossMargin": None,
+                "roe": None,
+                "debtRatio": None,
+                "operatingCashFlow": None,
+                "yoyRevenue": None,
+                "yoyNetProfit": None,
+            },
+        )
+        record["grossMargin"] = percentage_to_ratio(row.get(GROSS_MARGIN_KEY))
+        record["roe"] = percentage_to_ratio(row.get(ROE_KEY))
+        record["debtRatio"] = percentage_to_ratio(row.get(DEBT_RATIO_KEY))
+        record["yoyRevenue"] = percentage_to_ratio(row.get(YOY_REVENUE_KEY))
+        record["yoyNetProfit"] = percentage_to_ratio(row.get(YOY_NET_PROFIT_KEY))
+
+    return [records[year] for year in sorted(records)]
+
+
+def percentage_to_ratio(value):
+    number = clean_float(value)
+    if number is None:
+        return None
+    return number / 100
+
+
+def write_output(path, payload):
+    content = json.dumps(payload, ensure_ascii=False, indent=2)
+    if path == "-":
+        sys.stdout.write(content)
+    else:
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(content)
+
+
+def build_parser():
+    parser = argparse.ArgumentParser()
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    basics_parser = subparsers.add_parser("stock-basics")
+    basics_parser.add_argument("--watchlist", default="")
+    basics_parser.add_argument("--output", required=True)
+
+    quotes_parser = subparsers.add_parser("quotes")
+    quotes_parser.add_argument("--watchlist", default="")
+    quotes_parser.add_argument("--output", required=True)
+
+    financials_parser = subparsers.add_parser("financials")
+    financials_parser.add_argument("--symbol", required=True)
+    financials_parser.add_argument("--years", type=int, default=6)
+    financials_parser.add_argument("--output", required=True)
+
+    return parser
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+
+    try:
+        if args.command == "stock-basics":
+            payload = fetch_stock_basics(parse_watchlist(args.watchlist))
+        elif args.command == "quotes":
+            payload = fetch_quotes(parse_watchlist(args.watchlist))
+        else:
+            payload = fetch_financials(args.symbol, args.years)
+
+        write_output(args.output, payload)
+    except Exception as exc:  # pragma: no cover
+        sys.stderr.write(str(exc))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+.git
+.github
+.vscode
+.kiro
+.chrome-headless
+.edge-headless
+*.log
+*.png
+*.jpg
+*.jpeg
+*.webp
+backend/target
+backend/.jqwik-database
+backend/.mvn
