@@ -16,4 +16,6 @@ coverage/
 .vscode/
 backend/target/
 backend/.jqwik-database/
+backend/.jqwik-database
+backend/scripts/__pycache__/
 .github/.DS_Store
