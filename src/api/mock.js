@@ -1,4 +1,4 @@
-export const mockStockList = [
+﻿export const mockStockList = [
   { name: '贵州茅台', code: '600519', industry: '白酒', change: 2.35 },
   { name: '五粮液', code: '000858', industry: '白酒', change: -1.28 },
   { name: '中国平安', code: '601318', industry: '保险', change: 0.85 },
@@ -31,7 +31,7 @@ export const mockStockDetail = {
     code: '002594',
     industry: '汽车',
     change: 1.2,
-    marketCap: '8900亿',
+    marketCap: '8900亿元',
     listingDate: '2011-06-30',
     pe: 28.7,
     pb: 5.4
@@ -41,7 +41,7 @@ export const mockStockDetail = {
     code: '601318',
     industry: '保险',
     change: 0.85,
-    marketCap: '8500亿',
+    marketCap: '8500亿元',
     listingDate: '2007-03-01',
     pe: 8.9,
     pb: 0.9
@@ -91,7 +91,8 @@ export const mockRadarData = {
   companyB: [78, 72, 75, 70, 68]
 }
 
-export const mockAICompareAnalysis = '贵州茅台在营收、利润和现金流方面整体优于五粮液，但两者都具备白酒龙头的基本韧性。'
+export const mockAICompareAnalysis =
+  '贵州茅台在营收、利润和现金流方面整体优于五粮液，但两者都具备白酒龙头公司的经营韧性。'
 
 export const mockAIInterpretation = {
   '600519': '公司营收、利润与现金流表现较强，整体财务质量优秀。'

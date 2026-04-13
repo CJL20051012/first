@@ -1,6 +1,7 @@
 package com.financial.assistant.config;
 
 import com.financial.assistant.service.MarketDataSyncService;
+import com.financial.assistant.service.SyncJobLogService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -15,14 +16,17 @@ public class MarketDataStartupRunner implements ApplicationRunner {
   private final MarketDataSyncService marketDataSyncService;
   private final SyncScheduleProperties syncScheduleProperties;
   private final MarketDataSyncStatusTracker statusTracker;
+  private final SyncJobLogService syncJobLogService;
 
   public MarketDataStartupRunner(
       MarketDataSyncService marketDataSyncService,
       SyncScheduleProperties syncScheduleProperties,
-      MarketDataSyncStatusTracker statusTracker) {
+      MarketDataSyncStatusTracker statusTracker,
+      SyncJobLogService syncJobLogService) {
     this.marketDataSyncService = marketDataSyncService;
     this.syncScheduleProperties = syncScheduleProperties;
     this.statusTracker = statusTracker;
+    this.syncJobLogService = syncJobLogService;
   }
 
   @Override
@@ -31,12 +35,17 @@ public class MarketDataStartupRunner implements ApplicationRunner {
       return;
     }
 
+    Long jobLogId = null;
     try {
       statusTracker.markRunning("warmup");
-      marketDataSyncService.warmUp();
-      statusTracker.markSuccess("warmup", "startup warmup completed");
+      jobLogId = syncJobLogService.recordStart("warmup");
+      String summary = marketDataSyncService.warmUp();
+      String finalSummary = summary == null ? "startup warmup completed" : summary;
+      statusTracker.markSuccess("warmup", finalSummary);
+      syncJobLogService.recordSuccess(jobLogId, finalSummary);
     } catch (Exception exception) {
       statusTracker.markFailure("warmup", exception);
+      syncJobLogService.recordFailure(jobLogId, exception);
       log.error("Warmup sync failed", exception);
     }
   }

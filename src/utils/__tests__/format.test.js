@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
-import { formatDate, formatNumber, formatPercent, formatStockSymbol, getStockMarket } from '../format.js'
+import { formatCompactNumber, formatDate, formatNumber, formatPercent, formatStockSymbol, getStockMarket } from '../format.js'
 
 describe('format utils property tests', () => {
   it('formatNumber round-trip keeps the original digits after removing commas', () => {
@@ -54,5 +54,11 @@ describe('format utils property tests', () => {
     expect(formatStockSymbol('300750')).toBe('300750.SZ')
     expect(formatStockSymbol('00700')).toBe('00700.HK')
     expect(formatStockSymbol('abc')).toBe('abc')
+  })
+
+  it('formats compact decimals with grouping and trimmed precision', () => {
+    expect(formatCompactNumber(1741.4406995824997)).toBe('1,741.44')
+    expect(formatCompactNumber(37)).toBe('37')
+    expect(formatCompactNumber(null)).toBe('')
   })
 })

@@ -23,7 +23,7 @@ class CompareServicePropertyTest {
 
   @Test
   void compareDataContainsTwoCompanies() {
-    CompareDataVO data = compareService.getCompareData("600519", "000858");
+    CompareDataVO data = compareService.getCompareData("600519", "000858", null);
 
     assertThat(data.getCompanyAData()).isNotNull();
     assertThat(data.getCompanyBData()).isNotNull();
@@ -32,7 +32,7 @@ class CompareServicePropertyTest {
 
   @Test
   void radarDataContainsFiveDimensions() {
-    RadarDataVO radarData = compareService.getRadarData("600519", "000858");
+    RadarDataVO radarData = compareService.getRadarData("600519", "000858", null);
 
     assertThat(radarData.getDimensions()).hasSize(5);
     assertThat(radarData.getCompanyA()).hasSize(5);
@@ -41,7 +41,7 @@ class CompareServicePropertyTest {
 
   @Test
   void aiAnalysisUsesUnifiedContentField() {
-    ContentResponse response = compareService.getAICompareAnalysis("600519", "000858");
+    ContentResponse response = compareService.getAICompareAnalysis("600519", "000858", null);
 
     assertThat(response.getContent()).isNotBlank();
   }

@@ -1,141 +1,134 @@
 # 部署说明
 
-## 首次部署
+## 目标环境
 
-1. 在项目根目录复制 [.env.production.example](D:\马士兵\Project\First\.env.production.example) 为 `.env.production`
-2. 打开 `.env.production`，至少填写以下变量：
-   - `JWT_SECRET`
-   - `MYSQL_PASSWORD`
-   - `MYSQL_ROOT_PASSWORD`
-3. 执行：
+- 单机 Docker Compose
+- MySQL 8
+- Redis 7
+- 前端 Nginx 静态托管
+- 后端 Spring Boot 3
 
-```powershell
-docker compose --env-file .env.production up -d --build
-```
+## 第一次部署
 
-4. 检查服务状态：
+### 1. 准备环境变量
 
 ```powershell
-docker compose ps
-docker compose logs backend --tail=200
+Copy-Item .env.production.example .env.production
 ```
 
-5. 验证健康检查：
+至少修改以下内容：
 
-```powershell
-curl http://localhost:8080/actuator/health
-```
+- `JWT_SECRET`
+- `MYSQL_PASSWORD`
+- `MYSQL_ROOT_PASSWORD`
+- `CORS_ALLOWED_ORIGINS`
+- `APP_AI_PROVIDER` 默认为 `template`；如需外部 AI，再填写 `APP_AI_ENDPOINT`、`APP_AI_API_KEY`、`APP_AI_MODEL`
 
-健康检查返回中可重点关注 `components.marketData.details.syncStatus`，里面会展示：
-
-- `warmup`
-- `stock-basics`
-- `quotes`
-- `financial-reports`
-
-每项都会带最近一次运行状态、开始时间、成功时间、失败时间和最近错误信息。
-
-6. 打开前端：
-   - `http://localhost:8088`
-
-在正式执行 `docker compose up` 之前，也可以先跑一遍环境自检：
+### 2. 环境预检查
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy\preflight-check.ps1
 ```
 
-## 生产环境变量说明
+该脚本会检查：
 
-### 必填项
+- `.env.production` 是否存在
+- Docker 是否可用
+- 关键变量是否为空或仍为占位值
+- 端口是否被占用
 
-- `JWT_SECRET`
-- `MYSQL_PASSWORD`
-- `MYSQL_ROOT_PASSWORD`
+### 3. 启动容器
 
-### 常用项
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\build-backend.ps1 -SkipTests
+docker compose --env-file .env.production up -d --build
+docker compose ps
+```
 
-- `MYSQL_DATABASE`
-- `MYSQL_USER`
-- `MYSQL_PORT`
-- `REDIS_PUBLIC_PORT`
-- `BACKEND_PORT`
-- `FRONTEND_PORT`
-- `CORS_ALLOWED_ORIGINS`
-- `APP_WATCHLIST`
-- `APP_SYNC_STARTUP_ENABLED`
-- `APP_SYNC_STOCK_BASICS_CRON`
-- `APP_SYNC_QUOTE_CRON`
-- `APP_SYNC_FINANCIAL_CRON`
-- `APP_SYNC_FINANCIAL_YEARS`
+预期状态：
 
-### AKShare 相关
+- `mysql`：`healthy`
+- `redis`：`healthy`
+- `backend`：`healthy`
+- `frontend`：`Up`
 
-- `AKSHARE_PYTHON_COMMAND`
-- `AKSHARE_TIMEOUT_MILLIS`
+### 4. 健康与系统状态检查
 
-当前首版真实数据源为 AKShare，不再需要 Tushare token。
+```powershell
+curl http://localhost:8080/actuator/health
 
-## 上线后验收
+$loginBody = @{ username = "your-user"; password = "your-password" } | ConvertTo-Json
+$login = Invoke-RestMethod -Uri "http://localhost:8080/api/user/login" -Method Post -ContentType "application/json" -Body $loginBody
+Invoke-RestMethod -Uri "http://localhost:8080/api/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
+```
 
-建议按下面顺序检查：
+重点确认：
 
-1. 打开首页，确认页面能正常渲染
-2. 注册一个新用户并登录
-3. 搜索 `600519`
-4. 打开详情页并切换年份
-5. 对比 `600519` 和 `000858`
-6. 执行 AI 解读
-7. 添加收藏并进入个人中心查看收藏和历史记录
-8. 访问 `/actuator/health`，确认返回 `UP`
+- Actuator 顶层 `status=UP`
+- 登录后 `/api/system/sync-status` 可返回前端专用 DTO
+- 同步任务状态里可看到 `warmup`、`stock-basics`、`quotes`、`financial-reports`
+- 系统状态中可看到数据覆盖、最近成功同步时间、最近失败原因和数据质量提示
 
-如果你想把这套检查自动化，可以直接执行：
+### 5. 冒烟测试
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy\smoke-test.ps1
 ```
 
-## 本项目已验证通过的 smoke 项
+## 建议发布顺序
 
-当前环境已经手工验证通过以下链路：
-
-- 前端首页可访问
-- 后端健康检查返回 `UP`
-- 用户注册、登录成功
-- `600519` 搜索、详情、财务趋势、按年财务数据可返回
-- `600519` 对比 `000858` 可返回对比分析和雷达图数据
-- AI 模板解读可返回内容
-- 收藏与历史记录可持久化
+1. 前端执行 `npm.cmd run test:unit`
+2. 前端执行 `npm.cmd run build`
+3. 后端执行 `Set-Location backend` 后运行 `.\mvnw.cmd clean test -q`
+4. CI 后端执行 `mvn -B clean test -q`
+5. 运行 `docker compose config -q`
+6. 运行 `preflight-check.ps1`
+7. 运行 `deploy/build-backend.ps1 -SkipTests` 生成后端 jar
+8. 部署 Compose
+9. 运行 `smoke-test.ps1`
 
 ## 常见问题
 
-### MySQL 容器启动失败
+### 1. PowerShell 下 `npm` 无法执行
 
-如果日志提示端口冲突，请检查本机是否已有 MySQL 占用 `3306`。当前默认示例已经把外部端口映射为 `3307`，如需调整请修改 `.env.production` 中的端口配置。
+请统一使用 `npm.cmd`：
 
-### 后端启动了但没有股票数据
+```powershell
+npm.cmd run build
+npm.cmd run test:unit
+```
 
-先检查：
+### 2. 中文路径导致乱码
+
+建议：
+
+- PowerShell 执行前运行 `chcp 65001`
+- 编辑器与终端统一使用 UTF-8
+- Maven、Node 命令尽量在项目根目录或 `backend` 目录直接运行
+
+### 3. 后端启动后没有同步数据
+
+优先查看：
 
 ```powershell
 docker compose logs backend --tail=200
-docker compose exec mysql mysql -uroot -p你的root密码 -e "USE financial_assistant; SELECT COUNT(*) FROM t_stock_basic;"
 ```
 
-如果是首次同步失败，可重启后端容器再次触发启动预热：
+再查看系统状态页或：
+
+```powershell
+$loginBody = @{ username = "your-user"; password = "your-password" } | ConvertTo-Json
+$login = Invoke-RestMethod -Uri "http://localhost:8080/api/user/login" -Method Post -ContentType "application/json" -Body $loginBody
+Invoke-RestMethod -Uri "http://localhost:8080/api/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
+```
+
+### 4. 需要重新触发预热
 
 ```powershell
 docker compose restart backend
 ```
 
-### AKShare 行情源偶发失败
-
-AKShare 部分行情接口依赖外部公开站点，偶尔会出现单只股票请求超时或网络波动。当前服务已经做了容错处理：
-
-- 单只股票失败时会跳过该条
-- 已有行情快照会保留
-- 不会因为单只股票失败导致后端整体启动失败
-
-### 需要清空并重建数据
+### 5. 需要清空并重建数据
 
 ```powershell
 docker compose down
@@ -143,17 +136,4 @@ docker volume rm first_mysql-data first_redis-data
 docker compose --env-file .env.production up -d --build
 ```
 
-如果你的 Compose 项目名不是默认的 `first`，请把卷名替换成实际名称。
-
-## 回滚
-
-如果新版本有问题，最简单的回滚方式是：
-
-1. 切回上一版稳定代码
-2. 重新执行：
-
-```powershell
-docker compose --env-file .env.production up -d --build
-```
-
-MySQL 和 Redis 数据卷会保留，因此回滚时不会丢失用户数据和已经同步的真实数据。
+如果 Compose 项目名不是默认值，请替换卷名。

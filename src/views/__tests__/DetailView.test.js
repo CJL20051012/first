@@ -7,8 +7,12 @@ const routeMock = { params: { code: '600519' } }
 const pushMock = vi.fn()
 const loadDetailMock = vi.fn(() => Promise.resolve())
 const toggleFavoriteMock = vi.fn()
-const exportReportMock = vi.fn()
 const fetchAIMock = vi.fn()
+const generateReportMock = vi.fn()
+const saveReportMock = vi.fn()
+const exportMarkdownReportMock = vi.fn()
+const exportPrintHtmlMock = vi.fn()
+const printResearchReportMock = vi.fn()
 
 vi.mock('vue-router', () => ({
   useRoute: () => routeMock,
@@ -20,13 +24,35 @@ vi.mock('../../composables/useStockDetail.js', () => ({
     aiContent: { value: 'AI 摘要' },
     aiLoading: { value: false },
     aiError: { value: '' },
-    currentFinancial: { value: { revenue: 1505, netProfit: 747, grossMargin: 0.925, roe: 0.312, debtRatio: 0.228, operatingCashFlow: 845.67, yoyRevenue: 0.18, yoyNetProfit: 0.191 } },
+    currentFinancial: {
+      value: {
+        revenue: 1505,
+        netProfit: 747,
+        grossMargin: 0.925,
+        roe: 0.312,
+        debtRatio: 0.228,
+        operatingCashFlow: 845.67,
+        yoyRevenue: 0.18,
+        yoyNetProfit: 0.191
+      }
+    },
     favoriteFeedback: { value: '' },
     isFavorited: { value: false },
     loadDetail: loadDetailMock,
     toggleFavorite: toggleFavoriteMock,
-    exportReport: exportReportMock,
-    fetchAI: fetchAIMock
+    fetchAI: fetchAIMock,
+    generateResearchReport: generateReportMock,
+    saveResearchReport: saveReportMock,
+    exportMarkdownReport: exportMarkdownReportMock,
+    exportPrintHtml: exportPrintHtmlMock,
+    printResearchReport: printResearchReportMock,
+    reportStore: {
+      currentReport: null,
+      currentCode: '',
+      currentYear: null,
+      reportLoading: false,
+      reportError: ''
+    }
   })
 }))
 

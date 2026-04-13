@@ -43,6 +43,12 @@ app:
   data:
     mode: ${APP_DATA_MODE:mock}
     watchlist: ${APP_WATCHLIST:600519,000858,601318,600036}
+  ai:
+    provider: ${APP_AI_PROVIDER:template}
+    endpoint: ${APP_AI_ENDPOINT:}
+    api-key: ${APP_AI_API_KEY:}
+    model: ${APP_AI_MODEL:}
+    timeout-millis: ${APP_AI_TIMEOUT_MILLIS:15000}
   sync:
     startup-enabled: ${APP_SYNC_STARTUP_ENABLED:true}
     stock-basics-cron: ${APP_SYNC_STOCK_BASICS_CRON:0 0 6 * * *}

@@ -1,5 +1,6 @@
 package com.financial.assistant.dto;
 
+import com.financial.assistant.common.AuthMessages;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -12,12 +13,12 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class FavoriteRequest {
 
-  @NotBlank(message = "股票代码不能为空")
-  @Pattern(regexp = "^\\d{6}$", message = "股票代码必须为 6 位数字")
-  @Size(max = 20, message = "股票代码长度不能超过 20 个字符")
+  @NotBlank(message = AuthMessages.STOCK_CODE_REQUIRED)
+  @Pattern(regexp = "^\\d{6}$", message = AuthMessages.STOCK_CODE_INVALID)
+  @Size(max = 20, message = AuthMessages.STOCK_CODE_TOO_LONG)
   private String stockCode;
 
-  @NotBlank(message = "股票名称不能为空")
-  @Size(max = 100, message = "股票名称长度不能超过 100 个字符")
+  @NotBlank(message = AuthMessages.STOCK_NAME_REQUIRED)
+  @Size(max = 100, message = AuthMessages.STOCK_NAME_TOO_LONG)
   private String stockName;
 }

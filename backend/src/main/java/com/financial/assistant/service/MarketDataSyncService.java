@@ -12,6 +12,7 @@ import com.financial.assistant.mapper.StockBasicMapper;
 import com.financial.assistant.provider.akshare.AkshareCliClient;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -44,22 +45,45 @@ public class MarketDataSyncService {
     this.syncScheduleProperties = syncScheduleProperties;
   }
 
-  public void warmUp() {
+  public String warmUp() {
     log.info("Starting real-data warmup sync");
     akshareCliClient.ensureConfigured();
-    int stockCount = syncStockBasics();
-    int financialCount = syncWatchlistFinancialReports();
+    List<String> warnings = new ArrayList<>();
+    int stockCount = 0;
+    int financialCount = 0;
+    int quoteCount = 0;
+
     try {
-      int quoteCount = syncWatchlistQuotes();
-      log.info(
-          "Warmup sync summary: stockBasics={}, financialReports={}, quoteSnapshots={}",
-          stockCount,
-          financialCount,
-          quoteCount);
+      stockCount = syncStockBasics();
+    } catch (RuntimeException exception) {
+      log.warn("Stock basics warmup sync failed, keeping existing records", exception);
+      warnings.add("stock basics unavailable");
+    }
+
+    try {
+      financialCount = syncWatchlistFinancialReports();
+    } catch (RuntimeException exception) {
+      log.warn("Financial warmup sync failed, keeping existing reports", exception);
+      warnings.add("financial reports unavailable");
+    }
+
+    try {
+      quoteCount = syncWatchlistQuotes();
     } catch (RuntimeException exception) {
       log.warn("Quote warmup sync failed, keeping existing snapshots", exception);
+      warnings.add("quote snapshots unavailable");
     }
+
+    String summary =
+        String.format(
+            "stockBasics=%d, financialReports=%d, quoteSnapshots=%d",
+            stockCount, financialCount, quoteCount);
+    if (!warnings.isEmpty()) {
+      summary += ", warnings=" + String.join("; ", warnings);
+    }
+    log.info("Warmup sync summary: {}", summary);
     log.info("Warmup sync completed");
+    return summary;
   }
 
   public int syncStockBasics() {

@@ -1,8 +1,24 @@
 ﻿<template>
   <aside class="summary-panel card">
     <div class="stock-heading">
+      <span class="pill-badge">单股总览</span>
       <h2>{{ stock?.name || '加载中' }}</h2>
       <p>{{ stockCode }}</p>
+    </div>
+
+    <div class="highlight-grid">
+      <article class="highlight-card">
+        <span>毛利率</span>
+        <strong>{{ grossMargin }}</strong>
+      </article>
+      <article class="highlight-card">
+        <span>净利润</span>
+        <strong>{{ netProfit }}</strong>
+      </article>
+      <article class="highlight-card">
+        <span>ROE</span>
+        <strong>{{ roe }}</strong>
+      </article>
     </div>
 
     <div class="summary-section">
@@ -10,13 +26,6 @@
       <div class="summary-row"><span>行业</span><strong>{{ stock?.industry || '--' }}</strong></div>
       <div class="summary-row"><span>上市日期</span><strong>{{ stock?.listingDate || '--' }}</strong></div>
       <div class="summary-row"><span>总市值</span><strong>{{ stock?.marketCap || '--' }}</strong></div>
-    </div>
-
-    <div class="summary-section">
-      <h3>关键指标</h3>
-      <div class="summary-row"><span>毛利率</span><strong>{{ grossMargin }}</strong></div>
-      <div class="summary-row"><span>净利润</span><strong>{{ netProfit }}</strong></div>
-      <div class="summary-row"><span>ROE</span><strong>{{ roe }}</strong></div>
     </div>
 
     <div class="summary-section">
@@ -53,60 +62,88 @@ defineEmits(['select-year'])
 
 <style scoped>
 .summary-panel {
-  width: 280px;
-  flex-shrink: 0;
-}
-
-.stock-heading {
-  margin-bottom: 20px;
+  width: 100%;
+  display: grid;
+  gap: 22px;
 }
 
 .stock-heading h2 {
-  font-size: 22px;
-  margin-bottom: 4px;
+  margin: 14px 0 6px;
+  font-size: 1.85rem;
+  line-height: 1.15;
 }
 
 .stock-heading p {
   color: var(--color-text-secondary);
 }
 
-.summary-section + .summary-section {
-  margin-top: 24px;
+.highlight-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.highlight-card {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(36, 87, 245, 0.06);
+}
+
+.highlight-card span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.highlight-card strong {
+  font-size: 1.18rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-section {
+  display: grid;
+  gap: 12px;
 }
 
 .summary-section h3 {
-  margin-bottom: 12px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
-  padding: 8px 0;
+  gap: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--color-border-light);
+}
+
+.summary-row span {
+  color: var(--color-text-secondary);
+}
+
+.summary-row strong {
+  font-variant-numeric: tabular-nums;
 }
 
 .year-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .year-item {
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--color-text-secondary);
+  font-weight: 600;
 }
 
 .year-item.active {
-  background: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-primary), #3d7cff);
+  border-color: transparent;
   color: #fff;
-  border-color: var(--color-primary);
-}
-
-@media (max-width: 768px) {
-  .summary-panel {
-    width: 100%;
-  }
 }
 </style>

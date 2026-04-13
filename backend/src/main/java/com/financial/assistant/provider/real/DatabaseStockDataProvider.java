@@ -173,7 +173,7 @@ public class DatabaseStockDataProvider implements StockDataProvider {
     if (marketValue >= 10000D) {
       return DECIMAL_FORMAT.format(marketValue / 10000D) + "万亿";
     }
-    return DECIMAL_FORMAT.format(marketValue) + "亿";
+    return DECIMAL_FORMAT.format(marketValue) + "亿元";
   }
 
   private double defaultNumber(Double value) {

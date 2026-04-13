@@ -1,9 +1,8 @@
-﻿import apiClient from './client.js'
+import apiClient from './client.js'
 import { mockAICompareAnalysis, mockCompareData, mockRadarData } from './mock.js'
 
-const compareApiMode = import.meta.env.MODE === 'test'
-  ? 'mock'
-  : (import.meta.env.VITE_COMPARE_API_MODE || 'real')
+const compareApiMode =
+  import.meta.env.MODE === 'test' ? 'mock' : (import.meta.env.VITE_COMPARE_API_MODE || 'real')
 
 function requestCompareData(requester, mockData) {
   if (compareApiMode === 'mock') {
@@ -17,23 +16,31 @@ function requestCompareData(requester, mockData) {
   return requester()
 }
 
-export function getCompareData(codeA, codeB) {
+function buildPayload(codeA, codeB, year) {
+  return {
+    codeA,
+    codeB,
+    ...(year ? { year } : {})
+  }
+}
+
+export function getCompareData(codeA, codeB, year) {
   return requestCompareData(
-    () => apiClient.post('/compare/analyze', { codeA, codeB }),
+    () => apiClient.post('/compare/analyze', buildPayload(codeA, codeB, year)),
     mockCompareData
   )
 }
 
-export function getRadarData(codeA, codeB) {
+export function getRadarData(codeA, codeB, year) {
   return requestCompareData(
-    () => apiClient.post('/compare/radar', { codeA, codeB }),
+    () => apiClient.post('/compare/radar', buildPayload(codeA, codeB, year)),
     mockRadarData
   )
 }
 
-export function getAICompareAnalysis(codeA, codeB) {
+export function getAICompareAnalysis(codeA, codeB, year) {
   return requestCompareData(
-    () => apiClient.post('/compare/ai-analysis', { codeA, codeB }),
+    () => apiClient.post('/compare/ai-analysis', buildPayload(codeA, codeB, year)),
     { content: mockAICompareAnalysis }
   )
 }

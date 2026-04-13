@@ -9,11 +9,9 @@ import com.financial.assistant.mapper.FinancialReportMapper;
 import com.financial.assistant.mapper.StockBasicMapper;
 import com.financial.assistant.provider.AIContentProvider;
 import java.util.Locale;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "app.data.mode", havingValue = "real")
 public class TemplateAIContentProvider implements AIContentProvider {
 
   private final StockBasicMapper stockBasicMapper;
@@ -31,7 +29,7 @@ public class TemplateAIContentProvider implements AIContentProvider {
     FinancialReport report = getReport(stockCode, year);
     return String.format(
         Locale.ROOT,
-        "%s %d 年财报显示，公司%s，%s，%s，整体财务质量%s。",
+        "%s %d 年报显示，公司%s，%s，%s，整体财务质量%s。",
         stock.getName(),
         report.getYear(),
         revenueView(report.getYoyRevenue()),
@@ -41,11 +39,11 @@ public class TemplateAIContentProvider implements AIContentProvider {
   }
 
   @Override
-  public String getCompareAnalysis(String codeA, String codeB) {
+  public String getCompareAnalysis(String codeA, String codeB, Integer year) {
     StockBasic stockA = getStock(codeA);
     StockBasic stockB = getStock(codeB);
-    FinancialReport reportA = getLatestReport(codeA);
-    FinancialReport reportB = getLatestReport(codeB);
+    FinancialReport reportA = getReport(codeA, year);
+    FinancialReport reportB = getReport(codeB, year);
 
     String strongerGrowth =
         defaultNumber(reportA.getYoyRevenue()) >= defaultNumber(reportB.getYoyRevenue())
@@ -59,15 +57,21 @@ public class TemplateAIContentProvider implements AIContentProvider {
         defaultNumber(reportA.getOperatingCashFlow()) >= defaultNumber(reportB.getOperatingCashFlow())
             ? stockA.getName()
             : stockB.getName();
+    String yearLabel = year == null ? "最新年度" : year + " 年";
 
     return String.format(
         Locale.ROOT,
-        "%s 与 %s 的最新年报对比中，成长性更强的是 %s，盈利质量更优的是 %s，现金流韧性更好的是 %s。建议结合估值与行业景气度综合判断。",
+        "%s对比中，%s 与 %s 的结论如下。谁更强：成长性更强的是 %s，盈利质量更优的是 %s，现金流韧性更好的是 %s。为什么：我们主要比较了营收增速、ROE 与经营现金流覆盖情况。适合什么场景：如果你偏好稳健经营，可优先跟踪盈利质量和现金流占优的一方；如果你看重弹性，可重点关注成长性更强的一方。",
+        yearLabel,
         stockA.getName(),
         stockB.getName(),
         strongerGrowth,
         strongerProfitability,
         strongerCash);
+  }
+
+  public String getCompareAnalysis(String codeA, String codeB) {
+    return getCompareAnalysis(codeA, codeB, null);
   }
 
   private StockBasic getStock(String code) {
@@ -81,29 +85,28 @@ public class TemplateAIContentProvider implements AIContentProvider {
   }
 
   private FinancialReport getReport(String code, Integer year) {
-    FinancialReport report =
-        financialReportMapper.selectOne(
-            new LambdaQueryWrapper<FinancialReport>()
-                .eq(FinancialReport::getCode, code)
-                .eq(FinancialReport::getYear, year)
-                .last("LIMIT 1"));
-    if (report != null) {
-      return report;
+    if (year != null) {
+      FinancialReport byYear =
+          financialReportMapper.selectOne(
+              new LambdaQueryWrapper<FinancialReport>()
+                  .eq(FinancialReport::getCode, code)
+                  .eq(FinancialReport::getYear, year)
+                  .last("LIMIT 1"));
+      if (byYear != null) {
+        return byYear;
+      }
     }
-    return getLatestReport(code);
-  }
-
-  private FinancialReport getLatestReport(String code) {
-    FinancialReport report =
+    FinancialReport latest =
         financialReportMapper.selectOne(
             new LambdaQueryWrapper<FinancialReport>()
                 .eq(FinancialReport::getCode, code)
                 .orderByDesc(FinancialReport::getYear)
                 .last("LIMIT 1"));
-    if (report == null) {
-      throw new BusinessException(404, ErrorKeys.DATA_UNAVAILABLE, "No financial report found for " + code);
+    if (latest == null) {
+      throw new BusinessException(
+          404, ErrorKeys.DATA_UNAVAILABLE, "No financial report found for " + code);
     }
-    return report;
+    return latest;
   }
 
   private String revenueView(Double yoyRevenue) {
@@ -135,7 +138,7 @@ public class TemplateAIContentProvider implements AIContentProvider {
       return "经营现金流能够覆盖净利润";
     }
     if (defaultNumber(cashflow) > 0D) {
-      return "经营现金流为正但覆盖度一般";
+      return "经营现金流为正但覆盖程度一般";
     }
     return "经营现金流偏弱";
   }

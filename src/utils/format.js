@@ -7,6 +7,15 @@ export function formatNumber(num) {
   return parts.join('.')
 }
 
+export function formatCompactNumber(num, maximumFractionDigits = 2) {
+  if (num == null || isNaN(num)) return ''
+
+  return new Intl.NumberFormat('zh-CN', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits
+  }).format(Number(num))
+}
+
 export function formatPercent(val) {
   if (val == null || isNaN(val)) return ''
   return `${(val * 100).toFixed(1)}%`
@@ -15,6 +24,11 @@ export function formatPercent(val) {
 export function formatDate(dateStr) {
   if (!dateStr) return ''
   return dayjs(dateStr).format('YYYY-MM-DD')
+}
+
+export function formatDateTime(dateStr) {
+  if (!dateStr) return ''
+  return dayjs(dateStr).format('YYYY-MM-DD HH:mm')
 }
 
 export function getStockMarket(code) {

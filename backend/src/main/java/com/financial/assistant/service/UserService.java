@@ -1,9 +1,9 @@
 package com.financial.assistant.service;
 
-import com.financial.assistant.entity.Favorite;
-import com.financial.assistant.entity.SearchHistory;
+import com.financial.assistant.dto.FavoriteView;
+import com.financial.assistant.dto.PageResult;
+import com.financial.assistant.dto.SearchHistoryView;
 import com.financial.assistant.entity.User;
-import java.util.List;
 import java.util.Map;
 
 public interface UserService {
@@ -18,7 +18,9 @@ public interface UserService {
 
   void removeFavorite(Long userId, String stockCode);
 
-  List<Favorite> getFavorites(Long userId);
+  PageResult<FavoriteView> getFavorites(Long userId, int page, int size);
 
-  List<SearchHistory> getHistory(Long userId);
+  PageResult<SearchHistoryView> getHistory(Long userId, int page, int size);
+
+  void saveResearchNote(Long userId, String stockCode, String tags, String note, String researchStatus);
 }

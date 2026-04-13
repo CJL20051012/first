@@ -1,7 +1,7 @@
-﻿import apiClient from './client.js'
+import apiClient from './client.js'
 
-export function getFavorites() {
-  return apiClient.get('/user/favorites')
+export function getFavorites(params = {}) {
+  return apiClient.get('/user/favorites', { params })
 }
 
 export function addFavorite(stock) {
@@ -15,6 +15,10 @@ export function removeFavorite(code) {
   return apiClient.delete(`/user/favorite/${code}`)
 }
 
-export function getHistory() {
-  return apiClient.get('/user/history')
+export function getHistory(params = {}) {
+  return apiClient.get('/user/history', { params })
+}
+
+export function saveResearchNote(payload) {
+  return apiClient.post('/research/note', payload)
 }

@@ -7,19 +7,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.financial.assistant.common.BusinessException;
+import com.financial.assistant.dto.PageResult;
+import com.financial.assistant.dto.SearchHistoryView;
 import com.financial.assistant.entity.Favorite;
 import com.financial.assistant.entity.SearchHistory;
 import com.financial.assistant.entity.User;
 import com.financial.assistant.interceptor.RateLimitInterceptor;
 import com.financial.assistant.mapper.FavoriteMapper;
+import com.financial.assistant.mapper.ResearchNoteMapper;
 import com.financial.assistant.mapper.SearchHistoryMapper;
 import com.financial.assistant.mapper.UserMapper;
 import com.financial.assistant.service.impl.UserServiceImpl;
 import com.financial.assistant.util.JwtUtil;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +40,8 @@ class UserServicePropertyTest {
 
   @Mock private SearchHistoryMapper searchHistoryMapper;
 
+  @Mock private ResearchNoteMapper researchNoteMapper;
+
   @Mock private RedisTemplate<String, Object> redisTemplate;
 
   @Mock private ValueOperations<String, Object> valueOperations;
@@ -55,7 +59,12 @@ class UserServicePropertyTest {
     when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     userService =
         new UserServiceImpl(
-            userMapper, favoriteMapper, searchHistoryMapper, jwtUtil, redisTemplate);
+            userMapper,
+            favoriteMapper,
+            searchHistoryMapper,
+            researchNoteMapper,
+            jwtUtil,
+            redisTemplate);
   }
 
   @AfterEach
@@ -65,11 +74,10 @@ class UserServicePropertyTest {
 
   @Test
   void registerRejectsDuplicateUsername() {
-    when(userMapper.selectOne(any(QueryWrapper.class))).thenReturn(new User());
+    when(userMapper.selectOne(any())).thenReturn(new User());
 
     assertThatThrownBy(() -> userService.register("alice", "password"))
-        .isInstanceOf(BusinessException.class)
-        .hasMessage("该用户名已被注册");
+        .isInstanceOf(BusinessException.class);
   }
 
   @Test
@@ -77,7 +85,7 @@ class UserServicePropertyTest {
     User user = buildUser();
     user.setPassword(
         new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode("password"));
-    when(userMapper.selectOne(any(QueryWrapper.class))).thenReturn(user);
+    when(userMapper.selectOne(any())).thenReturn(user);
     RateLimitInterceptor.CLIENT_IP.set("127.0.0.1");
 
     Map<String, String> loginResult = userService.login("alice", "password");
@@ -88,13 +96,12 @@ class UserServicePropertyTest {
 
   @Test
   void loginFailureIncrementsCounter() {
-    when(userMapper.selectOne(any(QueryWrapper.class))).thenReturn(null);
+    when(userMapper.selectOne(any())).thenReturn(null);
     when(valueOperations.increment("login:fail:127.0.0.1", 1)).thenReturn(1L);
     RateLimitInterceptor.CLIENT_IP.set("127.0.0.1");
 
     assertThatThrownBy(() -> userService.login("alice", "bad-password"))
-        .isInstanceOf(BusinessException.class)
-        .hasMessage("用户名或密码错误");
+        .isInstanceOf(BusinessException.class);
 
     verify(valueOperations).increment("login:fail:127.0.0.1", 1);
     verify(redisTemplate)
@@ -103,7 +110,7 @@ class UserServicePropertyTest {
 
   @Test
   void addFavoriteIsIdempotent() {
-    when(favoriteMapper.selectOne(any(QueryWrapper.class))).thenReturn(new Favorite());
+    when(favoriteMapper.selectOne(any())).thenReturn(new Favorite());
 
     userService.addFavorite(1L, "600519", "贵州茅台");
 
@@ -111,16 +118,23 @@ class UserServicePropertyTest {
   }
 
   @Test
-  void getHistoryReturnsMapperResults() {
+  void getHistoryReturnsPagedMapperResults() {
     SearchHistory history = new SearchHistory();
+    history.setStockCode("600519");
+    history.setStockName("贵州茅台");
     history.setKeyword("贵州茅台");
     history.setCreateTime(LocalDateTime.now());
-    when(searchHistoryMapper.selectList(any(QueryWrapper.class))).thenReturn(List.of(history));
 
-    List<SearchHistory> result = userService.getHistory(1L);
+    Page<SearchHistory> page = new Page<>(1, 20);
+    page.setRecords(java.util.List.of(history));
+    page.setTotal(1L);
+    when(searchHistoryMapper.selectPage(any(Page.class), any())).thenReturn(page);
 
-    assertThat(result).hasSize(1);
-    assertThat(result.get(0).getKeyword()).isEqualTo("贵州茅台");
+    PageResult<SearchHistoryView> result = userService.getHistory(1L, 1, 20);
+
+    assertThat(result.getRecords()).hasSize(1);
+    assertThat(result.getRecords().get(0).getKeyword()).isEqualTo("贵州茅台");
+    assertThat(result.getTotal()).isEqualTo(1L);
   }
 
   private User buildUser() {

@@ -1,123 +1,155 @@
-# 财报智能解读助手
+# 金融投研助手 v2
 
-一个前后端分离的股票财报分析项目。前端基于 Vue 3 + Vite，后端基于 Spring Boot 3。当前首版上线目标是单机 Docker Compose，真实数据源已经切换为 AKShare。
+一个面向 A 股研究场景的前后端一体化项目。
+当前版本已经从可运行的 v1 升级为更完整的 v2：不仅能查单股、做对比，还补上了智能选股、研究报告中心、观察池、系统状态页、同步任务日志、分页接口、缓存降级与持续集成。
 
 ## 技术栈
 
-- 前端：Vue 3、Vue Router、Pinia、Element Plus、ECharts、Vitest
-- 后端：Spring Boot 3、MyBatis Plus、Flyway、Redis、JWT
+- 前端：Vue 3、Vite、Pinia、Element Plus、ECharts、Vitest
+- 后端：Spring Boot 3、MyBatis Plus、Flyway、Redis、JWT、Knife4j
 - 部署：Docker Compose、Nginx、MySQL 8、Redis 7
 - 数据源：AKShare
 
-## 当前能力
+## v2 主要能力
 
-- 首页、搜索、详情、对比、登录、个人中心已经接通前后端 API
-- 后端保留 `mock` 模式用于离线开发，同时支持 `real` 模式接入真实股票和财务数据
-- 启动时会自动执行数据库迁移，并在真实模式下进行最小热数据同步
-- 提供 `/actuator/health` 用于容器健康检查和部署验收
-- `/actuator/health` 会额外返回 `syncStatus`，展示 `warmup`、`stock-basics`、`quotes`、`financial-reports` 最近一次执行状态
-- 当前 v1 范围只支持 A 股 6 位代码
+- 智能选股页：按行业、ROE、资产负债率、营收同比、净利同比、综合因子评分、关键词、排序字段组合筛选
+- 个股研究工作台：更多指标卡片、可切换的趋势图指标组、AI 解读、结构化研究报告、因子评分与数据质量提示
+- 研究报告中心：生成报告、保存快照、按代码/名称/摘要检索、导出 Markdown、导出打印友好 HTML
+- 专业对比页：按年度对比、指标差值、优劣标记、三段式 AI 结论
+- 研究空间：观察池备注、标签、研究状态，收藏/历史/报告分页展示
+- 系统状态页：展示 warmup、股票基础信息、行情、财报同步任务状态、最近日志、数据覆盖与质量告警
+- 工程增强：分页统一结构、事务、结构化日志、Redis 缓存降级、Flyway 新表迁移、GitHub Actions CI、可配置外部 AI Provider 与模板 fallback
+
+## 目录说明
+
+- `src/`：前端源码
+- `backend/`：Spring Boot 后端
+- `deploy/`：预检查、构建与冒烟脚本
+- `docs/`：部署、发布、架构与答辩材料
+- `.github/workflows/ci.yml`：持续集成
 
 ## 本地开发
 
-### 前端
+### 1. 前端依赖安装
 
-1. 安装依赖：`npm install`
-2. 复制环境变量：`.env.example` -> `.env.development`
-3. 启动开发服务：`npm run dev`
+在 Windows PowerShell 下请统一使用 `npm.cmd`，避免 `npm.ps1` 执行策略问题。
 
-默认前端地址：`http://localhost:5173`
+```powershell
+npm.cmd install
+```
 
-### 后端
+### 2. 前端启动
 
-#### Mock 模式
+```powershell
+npm.cmd run dev
+```
 
-1. 进入 [backend](D:\马士兵\Project\First\backend)
-2. 运行：`mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=mock`
+### 3. 前端测试
 
-`mock` 模式使用内存 H2，适合离线开发或只联调页面。
+```powershell
+npm.cmd run test:unit
+```
 
-#### Real 模式
+### 4. 前端构建
 
-1. 准备 MySQL 和 Redis
-2. 复制 [backend/.env.example](D:\马士兵\Project\First\backend\.env.example)
-3. 填写 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、`JWT_SECRET`
-4. 确保本机 Python 可用，并能安装 `akshare`
-5. 在 [backend](D:\马士兵\Project\First\backend) 目录运行：`mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev`
+```powershell
+npm.cmd run build
+```
 
-默认后端地址：`http://localhost:8080`
+### 5. 后端启动
 
-## 环境变量
+开发时推荐从 `backend` 目录执行：
 
-### 前端
+```powershell
+Set-Location backend
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=mock
+```
 
-- `VITE_API_BASE_URL`：后端 API 前缀，开发环境默认 `http://localhost:8080/api`
-- `VITE_COMPARE_API_MODE`：`real` 或 `mock`
+真实数据模式请改为：
 
-### 后端
+```powershell
+Set-Location backend
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=prod
+```
 
-- `SPRING_PROFILES_ACTIVE`：`mock`、`dev`、`prod`、`test`
-- `APP_DATA_MODE`：`mock` 或 `real`
-- `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`
-- `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`
+### 6. 后端测试
+
+```powershell
+Set-Location backend
+.\mvnw.cmd clean test -q
+```
+
+## Docker 部署
+
+### 1. 复制生产环境模板
+
+```powershell
+Copy-Item .env.production.example .env.production
+```
+
+至少确认这些变量已经修改：
+
 - `JWT_SECRET`
-- `CORS_ALLOWED_ORIGINS`
-- `AKSHARE_PYTHON_COMMAND`
-- `AKSHARE_TIMEOUT_MILLIS`
-- `APP_WATCHLIST`
-- `APP_SYNC_*`
+- `MYSQL_PASSWORD`
+- `MYSQL_ROOT_PASSWORD`
+- 如需接入外部 AI：`APP_AI_PROVIDER=external`、`APP_AI_ENDPOINT`、`APP_AI_API_KEY`、`APP_AI_MODEL`
 
-## 测试与构建
-
-### 前端
-
-- 单元测试：`npm run test`
-- 仅执行单测：`npm run test:unit`
-- 构建：`npm run build`
-- Lint：`npm run lint`
-
-### 后端
-
-- 测试：`backend\\mvnw.cmd test`
-- 编译：`backend\\mvnw.cmd -q -DskipTests compile`
-- 格式检查：`backend\\mvnw.cmd spotless:check`
-
-## Docker Compose 启动
-
-1. 复制 [.env.production.example](D:\马士兵\Project\First\.env.production.example) 为 `.env.production`
-2. 至少填写：
-   - `JWT_SECRET`
-   - `MYSQL_PASSWORD`
-   - `MYSQL_ROOT_PASSWORD`
-3. 运行：`docker compose --env-file .env.production up -d --build`
-4. 访问：
-   - 前端：`http://localhost:8088`
-   - 后端健康检查：`http://localhost:8080/actuator/health`
-
-更详细的部署、回滚和验收步骤见 [docs/deployment.md](D:\马士兵\Project\First\docs\deployment.md)。
-上线前逐项核对可参考 [docs/release-checklist.md](D:\马士兵\Project\First\docs\release-checklist.md)。
-日常自己操作时可直接看 [docs/quick-ops.md](D:\马士兵\Project\First\docs\quick-ops.md)。
-
-部署后可直接运行：
+### 2. 运行预检查
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy\preflight-check.ps1
+```
+
+### 3. 启动服务
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\build-backend.ps1 -SkipTests
+docker compose --env-file .env.production up -d --build
+```
+
+### 4. 运行冒烟测试
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy\smoke-test.ps1
 ```
 
-前一个脚本做环境与配置自检，后一个脚本验证首页、健康检查、匿名搜索、详情、对比、注册登录、收藏和历史记录主流程。
+## 常用地址
 
-## 已验证的真实数据结果
+- 前端：首页 `http://localhost:8088`
+- 后端健康检查：`http://localhost:8080/actuator/health`
+- Knife4j：`http://localhost:8080/doc.html`
 
-当前 Docker 环境下已经验证通过：
+## CI
 
-- AKShare 启动预热同步成功
-- 股票基础表已同步约 5500 条 A 股记录
-- 观察列表财务数据和行情快照可正常入库
-- 登录、搜索、详情、财务趋势、对比、AI 模板解读、收藏、历史记录主流程可用
+GitHub Actions 会固定执行：
 
-## 当前注意项
+- `npm run test:unit`
+- `npm run build`
+- `mvn -B clean test -q`（工作目录：`backend`）
+- `docker compose config -q`
 
-- `/api/**` 当前统一走 JWT 拦截，匿名访问搜索接口会返回 `401`
-- AKShare 的部分行情源偶发波动时，系统会跳过失败股票并保留已有快照，不会阻断整体启动
-- Vite 大包 warning 和前端 lint warning 仍属于后续优化项，不阻塞首版上线
+## 关键接口
+
+- `GET /api/stock/screener`
+- `GET /api/research/report/{code}?year=2024`
+- `POST /api/research/report/save`
+- `GET /api/research/reports?page=1&size=20&keyword=600519`
+- `GET /api/research/reports/{id}`
+- `GET /api/system/sync-status`（需登录）
+- `GET /api/user/favorites?page=1&size=20`
+- `GET /api/user/history?page=1&size=20`
+
+## 交付与答辩材料
+
+可直接查看：
+
+- [部署说明](./docs/deployment.md)
+- [发布清单](./docs/release-checklist.md)
+- [系统架构](./docs/architecture.md)
+- [答辩提纲](./docs/demo-outline.md)
+
+## 当前限制
+
+- 聚焦 A 股 6 位代码，不扩展港股、美股
+- AI 默认采用模板分析；生产环境可配置外部大模型 provider，失败时自动回退模板分析
+- 默认部署方式仍为单机 Docker Compose，适合作品集展示、课程答辩和中小规模演示

@@ -1,6 +1,7 @@
 package com.financial.assistant.config;
 
 import com.financial.assistant.service.MarketDataSyncService;
+import com.financial.assistant.service.SyncJobLogService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,11 +14,15 @@ public class MarketDataScheduler {
 
   private final MarketDataSyncService marketDataSyncService;
   private final MarketDataSyncStatusTracker statusTracker;
+  private final SyncJobLogService syncJobLogService;
 
   public MarketDataScheduler(
-      MarketDataSyncService marketDataSyncService, MarketDataSyncStatusTracker statusTracker) {
+      MarketDataSyncService marketDataSyncService,
+      MarketDataSyncStatusTracker statusTracker,
+      SyncJobLogService syncJobLogService) {
     this.marketDataSyncService = marketDataSyncService;
     this.statusTracker = statusTracker;
+    this.syncJobLogService = syncJobLogService;
   }
 
   @Scheduled(cron = "#{@syncScheduleProperties.stockBasicsCron}")
@@ -39,12 +44,17 @@ public class MarketDataScheduler {
   }
 
   private void runSafely(String taskKey, String taskName, java.util.function.IntSupplier task) {
+    Long jobLogId = null;
     try {
       statusTracker.markRunning(taskKey);
+      jobLogId = syncJobLogService.recordStart(taskKey);
       int syncedCount = task.getAsInt();
-      statusTracker.markSuccess(taskKey, "synced=" + syncedCount);
+      String summary = "synced=" + syncedCount;
+      statusTracker.markSuccess(taskKey, summary);
+      syncJobLogService.recordSuccess(jobLogId, summary);
     } catch (Exception exception) {
       statusTracker.markFailure(taskKey, exception);
+      syncJobLogService.recordFailure(jobLogId, exception);
       log.error("Scheduled sync failed for {}", taskName, exception);
     }
   }

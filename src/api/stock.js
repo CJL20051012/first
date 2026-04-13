@@ -1,4 +1,4 @@
-﻿import apiClient from './client.js'
+import apiClient from './client.js'
 
 export function getStockList() {
   return apiClient.get('/stock/list')
@@ -22,4 +22,8 @@ export function getAIInterpretation(code, year) {
 
 export function searchStocks(keyword) {
   return apiClient.get('/stock/search', { params: { keyword } })
+}
+
+export function screenStocks(params = {}) {
+  return apiClient.get('/stock/screener', { params })
 }

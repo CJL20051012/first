@@ -5,9 +5,9 @@ import java.util.List;
 
 public interface CompareDataProvider {
 
-  CompanyFinancialMetrics getMetrics(String code);
+  CompanyFinancialMetrics getMetrics(String code, Integer year);
 
-  List<Double> getRadarScores(String code);
+  List<Double> getRadarScores(String code, Integer year);
 
   List<String> getRadarDimensions();
 }

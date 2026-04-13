@@ -1,5 +1,6 @@
 package com.financial.assistant.dto;
 
+import com.financial.assistant.common.AuthMessages;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -11,11 +12,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LoginRequest {
 
-  @NotBlank(message = "用户名不能为空")
-  @Size(max = 50, message = "用户名长度不能超过 50 个字符")
+  @NotBlank(message = AuthMessages.USERNAME_REQUIRED)
+  @Size(max = 50, message = AuthMessages.USERNAME_TOO_LONG)
   private String username;
 
-  @NotBlank(message = "密码不能为空")
-  @Size(max = 100, message = "密码长度不能超过 100 个字符")
+  @NotBlank(message = AuthMessages.PASSWORD_REQUIRED)
+  @Size(max = 100, message = AuthMessages.PASSWORD_TOO_LONG)
   private String password;
 }

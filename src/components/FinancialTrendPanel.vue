@@ -1,7 +1,10 @@
 ﻿<template>
-  <section class="card">
+  <section class="card trend-panel">
     <div class="panel-header">
-      <h3>财务趋势</h3>
+      <div>
+        <h3 class="section-title">财务趋势</h3>
+        <p class="section-subtitle">围绕收入、利润与经营质量观察公司近年的变化。</p>
+      </div>
       <div class="tab-list">
         <button
           v-for="tab in tabs"
@@ -39,12 +42,16 @@ defineEmits(['select-tab'])
 </script>
 
 <style scoped>
+.trend-panel {
+  display: grid;
+  gap: 16px;
+}
+
 .panel-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
 }
 
 .tab-list {
@@ -54,15 +61,25 @@ defineEmits(['select-tab'])
 }
 
 .tab-item {
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
   color: var(--color-text-secondary);
+  font-weight: 600;
 }
 
 .tab-item.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-primary), #3d7cff);
+  border-color: transparent;
   color: #fff;
+  box-shadow: 0 12px 24px rgba(36, 87, 245, 0.22);
+}
+
+@media (max-width: 768px) {
+  .panel-header {
+    flex-direction: column;
+  }
 }
 </style>

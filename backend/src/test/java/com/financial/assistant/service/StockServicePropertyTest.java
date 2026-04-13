@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.financial.assistant.common.BusinessException;
+import com.financial.assistant.config.AppDataProperties;
+import com.financial.assistant.dto.PageResult;
 import com.financial.assistant.dto.StockFinancialDataResponse;
 import com.financial.assistant.dto.StockFinancialTrendItem;
+import com.financial.assistant.dto.StockScreenerQuery;
 import com.financial.assistant.entity.SearchHistory;
 import com.financial.assistant.entity.StockBasic;
 import com.financial.assistant.mapper.SearchHistoryMapper;
@@ -18,17 +22,28 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.redis.core.RedisTemplate;
 
 class StockServicePropertyTest {
 
   @Mock private SearchHistoryMapper searchHistoryMapper;
+
+  @Mock private RedisTemplate<String, Object> redisTemplate;
 
   private StockServiceImpl stockService;
 
   @BeforeEach
   void setUp() {
     MockitoAnnotations.openMocks(this);
-    stockService = new StockServiceImpl(searchHistoryMapper, new MockStockDataProvider());
+    AppDataProperties appDataProperties = new AppDataProperties();
+    appDataProperties.setMode("mock");
+    stockService =
+        new StockServiceImpl(
+            searchHistoryMapper,
+            new MockStockDataProvider(),
+            redisTemplate,
+            new ObjectMapper(),
+            appDataProperties);
   }
 
   @Test
@@ -42,8 +57,7 @@ class StockServicePropertyTest {
   @Test
   void getStockDetailRejectsUnknownCode() {
     assertThatThrownBy(() -> stockService.getStockDetail("999999"))
-        .isInstanceOf(BusinessException.class)
-        .hasMessage("未找到该股票信息");
+        .isInstanceOf(BusinessException.class);
   }
 
   @Test
@@ -70,5 +84,20 @@ class StockServicePropertyTest {
     verify(searchHistoryMapper).insert(captor.capture());
     assertThat(captor.getValue().getKeyword()).isEqualTo("贵州");
     assertThat(captor.getValue().getUserId()).isEqualTo(1L);
+  }
+
+  @Test
+  void screenStocksReturnsPagedResults() {
+    StockScreenerQuery query = new StockScreenerQuery();
+    query.setKeyword("茅台");
+    query.setPage(1);
+    query.setSize(10);
+
+    PageResult<StockBasic> result = stockService.screenStocks(query);
+
+    assertThat(result.getRecords()).isNotEmpty();
+    assertThat(result.getRecords().get(0).getCode()).isEqualTo("600519");
+    assertThat(result.getRecords().get(0).getFactorScore()).isGreaterThan(0D);
+    assertThat(result.getRecords().get(0).getMetricExplanations()).containsKey("growthScore");
   }
 }

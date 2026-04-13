@@ -1,6 +1,13 @@
-﻿import { defineStore } from 'pinia'
+import { defineStore } from 'pinia'
 import { getUserInfo, login as authLogin } from '@/api/auth.js'
-import { addFavorite as addFavoriteRequest, getFavorites, getHistory, removeFavorite as removeFavoriteRequest } from '@/api/user.js'
+import { AUTH_COPY } from '@/constants/auth-copy.js'
+import {
+  addFavorite as addFavoriteRequest,
+  getFavorites,
+  getHistory,
+  removeFavorite as removeFavoriteRequest,
+  saveResearchNote as saveResearchNoteRequest
+} from '@/api/user.js'
 import { clearStoredToken, getStoredToken, setStoredToken } from '@/utils/auth-session.js'
 import { formatDate } from '@/utils/format.js'
 
@@ -16,10 +23,23 @@ function normalizeUserInfo(userInfo) {
   }
 }
 
+function normalizePageResult(pageResult, fallbackPage = 1, fallbackSize = 20) {
+  return {
+    records: Array.isArray(pageResult?.records) ? pageResult.records : [],
+    total: Number(pageResult?.total || 0),
+    page: Number(pageResult?.page || fallbackPage),
+    size: Number(pageResult?.size || fallbackSize)
+  }
+}
+
 function normalizeFavorite(item) {
   return {
     code: item.stockCode || item.code || '',
     name: item.stockName || item.name || '',
+    tags: item.tags || '',
+    note: item.note || '',
+    researchStatus: item.researchStatus || 'watching',
+    createTime: item.createTime || '',
     time: item.createTime ? formatDate(item.createTime) : ''
   }
 }
@@ -29,6 +49,7 @@ function normalizeHistory(item) {
     code: item.stockCode || item.code || '',
     name: item.stockName || item.name || '',
     time: item.createTime ? formatDate(item.createTime) : '',
+    createTime: item.createTime || '',
     keyword: item.keyword || ''
   }
 }
@@ -45,8 +66,23 @@ export const useUserStore = defineStore('user', {
     favoritesLoaded: false,
     historyLoaded: false,
     userDataError: '',
-    initializing: false
+    initializing: false,
+    favoritesPagination: {
+      total: 0,
+      page: 1,
+      size: 20
+    },
+    historyPagination: {
+      total: 0,
+      page: 1,
+      size: 20
+    }
   }),
+
+  getters: {
+    favoriteCount: (state) => state.favoritesPagination.total,
+    historyCount: (state) => state.historyPagination.total
+  },
 
   actions: {
     async initializeSession() {
@@ -71,7 +107,7 @@ export const useUserStore = defineStore('user', {
       const token = result?.token
 
       if (!token) {
-        throw new Error('登录失败，未收到 token')
+        throw new Error(AUTH_COPY.missingToken)
       }
 
       this.token = token
@@ -93,17 +129,31 @@ export const useUserStore = defineStore('user', {
       this.historyLoaded = false
       this.userDataError = ''
       this.initializing = false
+      this.favoritesPagination = { total: 0, page: 1, size: 20 }
+      this.historyPagination = { total: 0, page: 1, size: 20 }
       clearStoredToken()
     },
 
-    async fetchFavorites(force = false) {
+    async fetchFavorites(options = {}) {
+      const {
+        page = this.favoritesPagination.page,
+        size = this.favoritesPagination.size,
+        force = false
+      } = options
+
       if (!this.isLoggedIn) {
         this.favorites = []
         this.favoritesLoaded = false
         return []
       }
 
-      if (this.favoritesLoading || (this.favoritesLoaded && !force)) {
+      const samePage =
+        this.favoritesLoaded &&
+        !force &&
+        page === this.favoritesPagination.page &&
+        size === this.favoritesPagination.size
+
+      if (this.favoritesLoading || samePage) {
         return this.favorites
       }
 
@@ -111,26 +161,43 @@ export const useUserStore = defineStore('user', {
       this.userDataError = ''
 
       try {
-        const favorites = await getFavorites()
-        this.favorites = Array.isArray(favorites) ? favorites.map(normalizeFavorite) : []
+        const pageResult = normalizePageResult(await getFavorites({ page, size }), page, size)
+        this.favorites = pageResult.records.map(normalizeFavorite)
+        this.favoritesPagination = {
+          total: pageResult.total,
+          page: pageResult.page,
+          size: pageResult.size
+        }
         this.favoritesLoaded = true
         return this.favorites
       } catch (error) {
-        this.userDataError = error?.message || '收藏列表加载失败'
+        this.userDataError = error?.message || '观察池加载失败'
         throw error
       } finally {
         this.favoritesLoading = false
       }
     },
 
-    async fetchHistory(force = false) {
+    async fetchHistory(options = {}) {
+      const {
+        page = this.historyPagination.page,
+        size = this.historyPagination.size,
+        force = false
+      } = options
+
       if (!this.isLoggedIn) {
         this.history = []
         this.historyLoaded = false
         return []
       }
 
-      if (this.historyLoading || (this.historyLoaded && !force)) {
+      const samePage =
+        this.historyLoaded &&
+        !force &&
+        page === this.historyPagination.page &&
+        size === this.historyPagination.size
+
+      if (this.historyLoading || samePage) {
         return this.history
       }
 
@@ -138,8 +205,13 @@ export const useUserStore = defineStore('user', {
       this.userDataError = ''
 
       try {
-        const history = await getHistory()
-        this.history = Array.isArray(history) ? history.map(normalizeHistory) : []
+        const pageResult = normalizePageResult(await getHistory({ page, size }), page, size)
+        this.history = pageResult.records.map(normalizeHistory)
+        this.historyPagination = {
+          total: pageResult.total,
+          page: pageResult.page,
+          size: pageResult.size
+        }
         this.historyLoaded = true
         return this.history
       } catch (error) {
@@ -154,12 +226,12 @@ export const useUserStore = defineStore('user', {
       this.userDataError = ''
 
       const [favoritesResult, historyResult] = await Promise.allSettled([
-        this.fetchFavorites(true),
-        this.fetchHistory(true)
+        this.fetchFavorites({ page: 1, force: true }),
+        this.fetchHistory({ page: 1, force: true })
       ])
 
       if (favoritesResult.status === 'rejected') {
-        this.userDataError = favoritesResult.reason?.message || '收藏列表加载失败'
+        this.userDataError = favoritesResult.reason?.message || '观察池加载失败'
       }
 
       if (historyResult.status === 'rejected' && !this.userDataError) {
@@ -168,20 +240,29 @@ export const useUserStore = defineStore('user', {
     },
 
     async addFavorite(stock) {
-      const exists = this.favorites.some((item) => item.code === stock.code)
-      if (exists) {
-        return
-      }
-
       await addFavoriteRequest(stock)
-      this.favorites = [...this.favorites, { code: stock.code, name: stock.name, time: '' }]
-      this.favoritesLoaded = true
+      await this.fetchFavorites({ page: 1, force: true })
     },
 
     async removeFavorite(code) {
       await removeFavoriteRequest(code)
-      this.favorites = this.favorites.filter((item) => item.code !== code)
-      this.favoritesLoaded = true
+      const targetPage = this.favorites.length === 1 ? Math.max(this.favoritesPagination.page - 1, 1) : this.favoritesPagination.page
+      await this.fetchFavorites({ page: targetPage, force: true })
+    },
+
+    async saveResearchNote(payload) {
+      await saveResearchNoteRequest(payload)
+
+      this.favorites = this.favorites.map((item) =>
+        item.code === payload.stockCode
+          ? {
+              ...item,
+              tags: payload.tags || '',
+              note: payload.note || '',
+              researchStatus: payload.researchStatus || 'watching'
+            }
+          : item
+      )
     }
   }
 })

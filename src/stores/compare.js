@@ -2,6 +2,20 @@ import { defineStore } from 'pinia'
 import { getAICompareAnalysis, getCompareData, getRadarData } from '@/api/compare.js'
 import { getStockList } from '@/api/stock.js'
 
+function parseAiSections(content) {
+  const normalized = String(content || '')
+  const who = normalized.match(/谁更强：([\s\S]*?)。为什么：/)
+  const why = normalized.match(/为什么：([\s\S]*?)。适合什么场景：/)
+  const scene = normalized.match(/适合什么场景：([\s\S]*)$/)
+
+  return {
+    full: normalized,
+    winner: who?.[1]?.trim() || '',
+    reason: why?.[1]?.trim() || '',
+    scenario: scene?.[1]?.trim() || ''
+  }
+}
+
 export const useCompareStore = defineStore('compare', {
   state: () => ({
     stockOptions: [],
@@ -13,11 +27,23 @@ export const useCompareStore = defineStore('compare', {
     companyBData: null,
     radarData: null,
     aiContent: '',
+    aiSections: {
+      full: '',
+      winner: '',
+      reason: '',
+      scenario: ''
+    },
     compareLoading: false,
     radarLoading: false,
     aiLoading: false,
-    error: ''
+    error: '',
+    selectedYear: 2024
   }),
+
+  getters: {
+    loading: (state) => state.compareLoading || state.radarLoading || state.aiLoading,
+    yearOptions: () => [2024, 2023, 2022, 2021, 2020, 2019]
+  },
 
   actions: {
     async fetchOptions(force = false) {
@@ -57,6 +83,7 @@ export const useCompareStore = defineStore('compare', {
         this.companyBData = null
         this.radarData = null
         this.aiContent = ''
+        this.aiSections = parseAiSections('')
         return
       }
 
@@ -66,9 +93,9 @@ export const useCompareStore = defineStore('compare', {
       this.error = ''
 
       const [compareResult, radarResult, aiResult] = await Promise.allSettled([
-        getCompareData(this.companyA.code, this.companyB.code),
-        getRadarData(this.companyA.code, this.companyB.code),
-        getAICompareAnalysis(this.companyA.code, this.companyB.code)
+        getCompareData(this.companyA.code, this.companyB.code, this.selectedYear),
+        getRadarData(this.companyA.code, this.companyB.code, this.selectedYear),
+        getAICompareAnalysis(this.companyA.code, this.companyB.code, this.selectedYear)
       ])
 
       if (compareResult.status === 'fulfilled') {
@@ -89,8 +116,10 @@ export const useCompareStore = defineStore('compare', {
 
       if (aiResult.status === 'fulfilled') {
         this.aiContent = aiResult.value.content || ''
+        this.aiSections = parseAiSections(this.aiContent)
       } else {
         this.aiContent = ''
+        this.aiSections = parseAiSections('')
         this.error ||= aiResult.reason?.message || 'AI 对比分析加载失败'
       }
 
@@ -119,6 +148,10 @@ export const useCompareStore = defineStore('compare', {
       this.ensureSelectedCompanies()
     },
 
+    setSelectedYear(year) {
+      this.selectedYear = Number(year) || this.selectedYear
+    },
+
     findStockOptionByCode(code) {
       return this.stockOptions.find((stock) => stock.code === code) || null
     },
@@ -133,7 +166,8 @@ export const useCompareStore = defineStore('compare', {
       }
 
       if (!this.companyB) {
-        const fallback = secondOption || this.stockOptions.find((stock) => stock.code !== this.companyA?.code)
+        const fallback =
+          secondOption || this.stockOptions.find((stock) => stock.code !== this.companyA?.code)
         this.companyB = fallback ? { ...fallback } : null
       } else if (this.companyB && !this.findStockOptionByCode(this.companyB.code)) {
         this.stockOptions = [...this.stockOptions, { ...this.companyB }]
@@ -146,9 +180,5 @@ export const useCompareStore = defineStore('compare', {
         }
       }
     }
-  },
-
-  getters: {
-    loading: (state) => state.compareLoading || state.radarLoading || state.aiLoading
   }
 })

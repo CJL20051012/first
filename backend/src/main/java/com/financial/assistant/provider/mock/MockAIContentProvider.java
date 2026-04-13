@@ -15,18 +15,23 @@ public class MockAIContentProvider implements AIContentProvider {
     return switch (stockCode) {
       case "600519" ->
           String.format(
-              "贵州茅台 %d 年财报显示，公司收入和利润继续保持高质量增长，品牌溢价和渠道掌控力依旧突出。高毛利、充沛现金流和稳健负债结构说明其经营韧性较强，适合从长期竞争力视角持续跟踪。",
+              "贵州茅台 %d 年报显示，公司收入和利润继续保持高质量增长，品牌溢价和渠道掌控力依旧突出，高毛利与现金流表现说明经营韧性较强。",
               year);
       case "000858" ->
           String.format(
-              "五粮液 %d 年财报表现稳健，收入和利润延续增长，高端产品结构升级仍在贡献利润弹性。公司在渠道治理和数字化经营上的投入继续改善效率，整体财务状态保持健康。",
+              "五粮液 %d 年报表现稳健，收入和利润延续增长，高端产品结构升级持续贡献利润弹性，整体财务状态保持健康。",
               year);
-      default -> String.format("该公司 %d 年财报整体表现平稳，建议结合行业景气度、公司竞争优势和现金流质量综合评估投资价值。", year);
+      default ->
+          String.format(
+              "该公司 %d 年报整体表现平稳，建议结合行业景气度、竞争优势和现金流质量进行综合判断。",
+              year);
     };
   }
 
   @Override
-  public String getCompareAnalysis(String codeA, String codeB) {
-    return "从财务对比结果来看，两家公司在盈利能力、偿债能力和成长节奏上各有侧重。建议结合行业周期、管理层执行力和估值水平综合判断，而不是只看单一指标。";
+  public String getCompareAnalysis(String codeA, String codeB, Integer year) {
+    String yearLabel = year == null ? "最新年度" : year + " 年";
+    return yearLabel
+        + "的对比结果显示，两家公司在盈利、成长和现金流方面各有侧重。更强的一方适合稳健跟踪，另一方则需要结合估值和行业位置判断弹性。";
   }
 }

@@ -1,11 +1,12 @@
 ﻿<template>
-  <section class="ai-panel card">
+  <section class="card ai-panel">
     <header class="ai-header">
       <div>
-        <h3 class="ai-title">AI 智能解读</h3>
-        <p class="ai-hint">当前查看：{{ selectedYear }} 年 · {{ tabName }}</p>
+        <span class="pill-badge">AI 智能解读</span>
+        <h3 class="ai-title">把数字翻译成更容易理解的经营结论</h3>
+        <p class="ai-hint">当前维度：{{ selectedYear }} 年 · {{ tabName }}</p>
       </div>
-      <button class="regenerate-btn" type="button" @click="$emit('regenerate')">重新生成</button>
+      <button class="ghost-btn" type="button" @click="$emit('regenerate')">重新生成</button>
     </header>
 
     <div v-if="loading" class="ai-loading" data-testid="ai-loading">
@@ -44,24 +45,28 @@ const tabName = computed(() => tabNameMap[stockStore.selectedTab] || stockStore.
 </script>
 
 <style scoped>
+.ai-panel {
+  display: grid;
+  gap: 18px;
+}
+
 .ai-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
 }
 
 .ai-title {
-  font-size: 18px;
+  margin: 12px 0 8px;
+  font-size: 1.2rem;
   font-weight: 700;
-  margin-bottom: 4px;
 }
 
 .ai-hint,
 .ai-empty {
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: 0.94rem;
 }
 
 .ai-loading {
@@ -71,30 +76,35 @@ const tabName = computed(() => tabNameMap[stockStore.selectedTab] || stockStore.
 
 .skeleton-line {
   height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #edf2f7 25%, #dde6f4 50%, #edf2f7 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
 .skeleton-line.short {
-  width: 60%;
+  width: 62%;
 }
 
 .ai-content {
   white-space: pre-wrap;
-  line-height: 1.8;
-}
-
-.regenerate-btn {
-  padding: 8px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+  line-height: 1.9;
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .ai-header {
+    flex-direction: column;
+  }
 }
 </style>

@@ -20,6 +20,24 @@ const routes = [
     meta: { requiresAuth: true, layout: 'app' }
   },
   {
+    path: '/reports',
+    name: 'Reports',
+    component: () => import('@/views/ReportCenterView.vue'),
+    meta: { requiresAuth: true, layout: 'app' }
+  },
+  {
+    path: '/system',
+    name: 'System',
+    component: () => import('@/views/SystemStatusView.vue'),
+    meta: { requiresAuth: true, layout: 'app' }
+  },
+  {
+    path: '/screener',
+    name: 'Screener',
+    component: () => import('@/views/ScreenerView.vue'),
+    meta: { layout: 'app' }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/LoginView.vue'),

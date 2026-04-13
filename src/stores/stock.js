@@ -24,7 +24,7 @@ export const useStockStore = defineStore('stock', {
 
       try {
         const stocks = await getStockList()
-        this.hotStocks = Array.isArray(stocks) ? stocks.slice(0, 4) : []
+        this.hotStocks = Array.isArray(stocks) ? stocks : []
         return this.hotStocks
       } catch (error) {
         this.hotStocks = []

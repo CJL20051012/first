@@ -51,11 +51,11 @@ class TemplateAIContentProviderTest {
         .thenReturn(report("600519", 2024, 0.2, 0.32, 760D, 720D))
         .thenReturn(report("000858", 2024, 0.12, 0.24, 280D, 260D));
 
-    String content = provider.getCompareAnalysis("600519", "000858");
+    String content = provider.getCompareAnalysis("600519", "000858", 2024);
 
     assertThat(content).contains("贵州茅台");
     assertThat(content).contains("五粮液");
-    assertThat(content).contains("成长性更强");
+    assertThat(content).contains("谁更强");
   }
 
   private StockBasic stock(String code, String name) {
@@ -66,7 +66,12 @@ class TemplateAIContentProviderTest {
   }
 
   private FinancialReport report(
-      String code, Integer year, double yoyRevenue, double roe, double operatingCashFlow, double netProfit) {
+      String code,
+      Integer year,
+      double yoyRevenue,
+      double roe,
+      double operatingCashFlow,
+      double netProfit) {
     FinancialReport report = new FinancialReport();
     report.setCode(code);
     report.setYear(year);

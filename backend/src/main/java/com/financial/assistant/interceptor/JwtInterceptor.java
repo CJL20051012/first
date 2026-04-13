@@ -1,6 +1,7 @@
 package com.financial.assistant.interceptor;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.financial.assistant.common.AuthMessages;
 import com.financial.assistant.common.ErrorKeys;
 import com.financial.assistant.common.Result;
 import com.financial.assistant.util.JwtUtil;
@@ -11,9 +12,11 @@ import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtInterceptor implements HandlerInterceptor {
@@ -36,12 +39,14 @@ public class JwtInterceptor implements HandlerInterceptor {
       if (publicEndpoint) {
         return true;
       }
-      writeErrorResponse(response, "未提供认证令牌");
+      log.warn("JWT validation failed: missing-token path={}", request.getRequestURI());
+      writeErrorResponse(response, AuthMessages.MISSING_TOKEN);
       return false;
     }
 
     if (!authHeader.startsWith(BEARER_PREFIX)) {
-      writeErrorResponse(response, "认证令牌格式无效");
+      log.warn("JWT validation failed: invalid-format path={}", request.getRequestURI());
+      writeErrorResponse(response, AuthMessages.INVALID_TOKEN_FORMAT);
       return false;
     }
 
@@ -51,24 +56,29 @@ public class JwtInterceptor implements HandlerInterceptor {
       request.setAttribute("userId", claims.get("userId", Long.class));
       return true;
     } catch (ExpiredJwtException exception) {
-      writeErrorResponse(response, "登录已过期，请重新登录");
+      log.warn("JWT validation failed: expired path={}", request.getRequestURI());
+      writeErrorResponse(response, AuthMessages.TOKEN_EXPIRED);
       return false;
     } catch (MalformedJwtException | SignatureException exception) {
-      writeErrorResponse(response, "认证令牌无效");
+      log.warn("JWT validation failed: malformed path={}", request.getRequestURI());
+      writeErrorResponse(response, AuthMessages.INVALID_TOKEN_FORMAT);
       return false;
     } catch (Exception exception) {
-      writeErrorResponse(response, "认证失败，请重新登录");
+      log.warn("JWT validation failed: auth-failed path={}", request.getRequestURI());
+      writeErrorResponse(response, AuthMessages.AUTH_FAILED);
       return false;
     }
   }
 
   private boolean isPublicEndpoint(HttpServletRequest request) {
     String uri = request.getRequestURI();
+    String method = request.getMethod();
     return uri.startsWith("/api/stock/")
         || uri.startsWith("/api/compare/")
         || "/api/ai/interpret".equals(uri)
         || "/api/user/login".equals(uri)
-        || "/api/user/register".equals(uri);
+        || "/api/user/register".equals(uri)
+        || ("GET".equalsIgnoreCase(method) && uri.startsWith("/api/research/report/"));
   }
 
   private void writeErrorResponse(HttpServletResponse response, String message) throws Exception {

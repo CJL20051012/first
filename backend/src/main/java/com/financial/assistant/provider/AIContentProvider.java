@@ -4,5 +4,5 @@ public interface AIContentProvider {
 
   String getInterpretation(String stockCode, Integer year);
 
-  String getCompareAnalysis(String codeA, String codeB);
+  String getCompareAnalysis(String codeA, String codeB, Integer year);
 }

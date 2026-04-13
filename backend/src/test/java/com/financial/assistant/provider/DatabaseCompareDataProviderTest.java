@@ -32,7 +32,7 @@ class DatabaseCompareDataProviderTest {
     when(financialReportMapper.selectOne(org.mockito.ArgumentMatchers.<LambdaQueryWrapper<FinancialReport>>any()))
         .thenReturn(sampleReport());
 
-    CompanyFinancialMetrics metrics = provider.getMetrics("600519");
+    CompanyFinancialMetrics metrics = provider.getMetrics("600519", null);
 
     assertThat(metrics.getRevenue()).isEqualTo(1505.6);
     assertThat(metrics.getNetProfit()).isEqualTo(747.3);
@@ -44,7 +44,8 @@ class DatabaseCompareDataProviderTest {
     when(financialReportMapper.selectOne(org.mockito.ArgumentMatchers.<LambdaQueryWrapper<FinancialReport>>any()))
         .thenReturn(sampleReport());
 
-    assertThat(provider.getRadarScores("600519")).allMatch(score -> score >= 0D && score <= 100D);
+    assertThat(provider.getRadarScores("600519", null))
+        .allMatch(score -> score >= 0D && score <= 100D);
     assertThat(provider.getRadarDimensions()).containsExactly("盈利能力", "偿债能力", "运营能力", "成长能力", "现金流");
   }
 
@@ -53,7 +54,7 @@ class DatabaseCompareDataProviderTest {
     when(financialReportMapper.selectOne(org.mockito.ArgumentMatchers.<LambdaQueryWrapper<FinancialReport>>any()))
         .thenReturn(null);
 
-    assertThatThrownBy(() -> provider.getMetrics("999999")).isInstanceOf(RuntimeException.class);
+    assertThatThrownBy(() -> provider.getMetrics("999999", null)).isInstanceOf(RuntimeException.class);
   }
 
   private FinancialReport sampleReport() {

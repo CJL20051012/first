@@ -4,11 +4,12 @@ import { createPinia } from 'pinia'
 import SearchResultsView from '../SearchResultsView.vue'
 
 const pushMock = vi.fn()
+const replaceMock = vi.fn()
 let mockQuery = { q: '茅台' }
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: mockQuery }),
-  useRouter: () => ({ push: pushMock })
+  useRouter: () => ({ push: pushMock, replace: replaceMock })
 }))
 
 vi.mock('../../api/stock.js', () => ({

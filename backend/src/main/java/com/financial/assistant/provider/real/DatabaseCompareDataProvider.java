@@ -25,8 +25,8 @@ public class DatabaseCompareDataProvider implements CompareDataProvider {
   }
 
   @Override
-  public CompanyFinancialMetrics getMetrics(String code) {
-    FinancialReport report = getLatestReport(code);
+  public CompanyFinancialMetrics getMetrics(String code, Integer year) {
+    FinancialReport report = getReport(code, year);
     return new CompanyFinancialMetrics(
         defaultNumber(report.getRevenue()),
         defaultNumber(report.getNetProfit()),
@@ -37,12 +37,15 @@ public class DatabaseCompareDataProvider implements CompareDataProvider {
   }
 
   @Override
-  public List<Double> getRadarScores(String code) {
-    FinancialReport report = getLatestReport(code);
-    double profitability = clamp(((defaultNumber(report.getGrossMargin()) + defaultNumber(report.getRoe())) / 2D) * 100D);
+  public List<Double> getRadarScores(String code, Integer year) {
+    FinancialReport report = getReport(code, year);
+    double profitability =
+        clamp(((defaultNumber(report.getGrossMargin()) + defaultNumber(report.getRoe())) / 2D) * 100D);
     double solvency = clamp((1D - defaultNumber(report.getDebtRatio())) * 100D);
-    double operation = clamp(cashCoverageScore(report) * 0.4D + growthScaleScore(report.getRevenue()) * 0.6D);
-    double growth = clamp((defaultNumber(report.getYoyRevenue()) + defaultNumber(report.getYoyNetProfit())) * 50D + 50D);
+    double operation =
+        clamp(cashCoverageScore(report) * 0.4D + growthScaleScore(report.getRevenue()) * 0.6D);
+    double growth =
+        clamp((defaultNumber(report.getYoyRevenue()) + defaultNumber(report.getYoyNetProfit())) * 50D + 50D);
     double cashflow = clamp(cashCoverageScore(report));
     return List.of(profitability, solvency, operation, growth, cashflow);
   }
@@ -52,17 +55,37 @@ public class DatabaseCompareDataProvider implements CompareDataProvider {
     return RADAR_DIMENSIONS;
   }
 
-  private FinancialReport getLatestReport(String code) {
-    FinancialReport report =
+  public CompanyFinancialMetrics getMetrics(String code) {
+    return getMetrics(code, null);
+  }
+
+  public List<Double> getRadarScores(String code) {
+    return getRadarScores(code, null);
+  }
+
+  private FinancialReport getReport(String code, Integer year) {
+    if (year != null) {
+      FinancialReport byYear =
+          financialReportMapper.selectOne(
+              new LambdaQueryWrapper<FinancialReport>()
+                  .eq(FinancialReport::getCode, code)
+                  .eq(FinancialReport::getYear, year)
+                  .last("LIMIT 1"));
+      if (byYear != null) {
+        return byYear;
+      }
+    }
+    FinancialReport latest =
         financialReportMapper.selectOne(
             new LambdaQueryWrapper<FinancialReport>()
                 .eq(FinancialReport::getCode, code)
                 .orderByDesc(FinancialReport::getYear)
                 .last("LIMIT 1"));
-    if (report == null) {
-      throw new BusinessException(404, ErrorKeys.DATA_UNAVAILABLE, "No financial report found for " + code);
+    if (latest == null) {
+      throw new BusinessException(
+          404, ErrorKeys.DATA_UNAVAILABLE, "No financial report found for " + code);
     }
-    return report;
+    return latest;
   }
 
   private double cashCoverageScore(FinancialReport report) {

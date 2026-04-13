@@ -35,12 +35,12 @@ public class MockCompareDataProvider implements CompareDataProvider {
   }
 
   @Override
-  public CompanyFinancialMetrics getMetrics(String code) {
+  public CompanyFinancialMetrics getMetrics(String code, Integer year) {
     return METRICS.getOrDefault(code, new CompanyFinancialMetrics(0, 0, 0, 0, 0, 0));
   }
 
   @Override
-  public List<Double> getRadarScores(String code) {
+  public List<Double> getRadarScores(String code, Integer year) {
     return RADAR_SCORES.getOrDefault(code, List.of(50.0, 50.0, 50.0, 50.0, 50.0));
   }
 
