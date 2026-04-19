@@ -11,4 +11,6 @@ public interface CompareService {
   RadarDataVO getRadarData(String codeA, String codeB, Integer year);
 
   ContentResponse getAICompareAnalysis(String codeA, String codeB, Integer year);
+
+  ContentResponse getDetailedCompareReport(String codeA, String codeB, Integer year);
 }

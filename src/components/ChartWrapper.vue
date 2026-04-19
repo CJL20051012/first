@@ -46,10 +46,9 @@ watch(
   () => props.option,
   (newOption) => {
     if (chart && newOption) {
-      chart.setOption(newOption)
+      chart.setOption(newOption, { notMerge: true })
     }
-  },
-  { deep: true }
+  }
 )
 
 onUnmounted(() => {

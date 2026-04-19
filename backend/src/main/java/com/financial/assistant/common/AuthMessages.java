@@ -22,5 +22,7 @@ public final class AuthMessages {
   public static final String STOCK_NAME_REQUIRED = "股票名称不能为空";
   public static final String STOCK_NAME_TOO_LONG = "股票名称长度不能超过 100 个字符";
 
+  public static final String ACCESS_DENIED = "当前账号没有管理员权限";
+
   private AuthMessages() {}
 }

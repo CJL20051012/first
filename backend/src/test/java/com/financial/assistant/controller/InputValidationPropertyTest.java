@@ -6,6 +6,8 @@ import com.financial.assistant.dto.AIInterpretRequest;
 import com.financial.assistant.dto.CompareRequest;
 import com.financial.assistant.dto.FavoriteRequest;
 import com.financial.assistant.dto.LoginRequest;
+import com.financial.assistant.dto.ResearchDraftRequest;
+import com.financial.assistant.dto.UserPreferenceRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -66,5 +68,25 @@ class InputValidationPropertyTest {
         .anyMatch(violation -> violation.getPropertyPath().toString().equals("stockCode"));
     assertThat(violations)
         .anyMatch(violation -> violation.getPropertyPath().toString().equals("year"));
+  }
+
+  @Test
+  void userPreferenceRequestRejectsUnsupportedChartPreference() {
+    Set<ConstraintViolation<UserPreferenceRequest>> violations =
+        validator.validate(new UserPreferenceRequest(Boolean.TRUE, "pie"));
+
+    assertThat(violations)
+        .anyMatch(violation -> violation.getPropertyPath().toString().equals("chartPreference"));
+  }
+
+  @Test
+  void researchDraftRequestRejectsBlankTitleAndInvalidStockCode() {
+    Set<ConstraintViolation<ResearchDraftRequest>> violations =
+        validator.validate(new ResearchDraftRequest("", "ABC123", "content", "manual"));
+
+    assertThat(violations)
+        .anyMatch(violation -> violation.getPropertyPath().toString().equals("title"));
+    assertThat(violations)
+        .anyMatch(violation -> violation.getPropertyPath().toString().equals("stockCode"));
   }
 }

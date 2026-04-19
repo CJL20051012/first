@@ -28,6 +28,9 @@ describe('screener store', () => {
     store.updateFilter('keyword', '  茅台  ')
     store.updateFilter('industry', '')
     store.updateFilter('minRoe', '0.3')
+    store.updateFilter('minPe', '10')
+    store.updateFilter('maxPe', '30')
+    store.updateFilter('market', '主板')
     store.setPage(2)
 
     await store.fetchResults()
@@ -40,6 +43,9 @@ describe('screener store', () => {
       minYoyRevenue: undefined,
       minYoyNetProfit: undefined,
       minFactorScore: undefined,
+      minPe: '10',
+      maxPe: '30',
+      market: '主板',
       sortBy: 'factorScore',
       order: 'desc',
       page: 2,

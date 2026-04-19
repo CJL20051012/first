@@ -4,7 +4,10 @@ import com.financial.assistant.common.Result;
 import com.financial.assistant.dto.PageResult;
 import com.financial.assistant.dto.ReportSnapshotDetailView;
 import com.financial.assistant.dto.ReportSnapshotView;
+import com.financial.assistant.dto.ResearchDraftRequest;
+import com.financial.assistant.dto.ResearchDraftView;
 import com.financial.assistant.dto.ResearchNoteRequest;
+import com.financial.assistant.dto.ResearchNoteView;
 import com.financial.assistant.dto.ResearchReport;
 import com.financial.assistant.dto.SaveReportRequest;
 import com.financial.assistant.service.ResearchService;
@@ -19,9 +22,11 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -71,9 +76,21 @@ public class ResearchController {
       HttpServletRequest request,
       @RequestParam(defaultValue = "1") @Parameter(description = "页码") int page,
       @RequestParam(defaultValue = "20") @Parameter(description = "每页数量") int size,
-      @RequestParam(required = false) @Parameter(description = "股票代码、名称或摘要关键词") String keyword) {
+      @RequestParam(required = false) @Parameter(description = "股票代码、名称或摘要关键词") String keyword,
+      @RequestParam(required = false)
+          @Min(value = 2000, message = "年份不能早于 2000")
+          @Max(value = 2100, message = "年份不能晚于 2100")
+          @Parameter(description = "报告年份")
+          Integer year,
+      @RequestParam(defaultValue = "created_desc") @Parameter(description = "排序方式") String sort,
+      @RequestParam(required = false)
+          @Min(value = 1, message = "最近天数必须大于等于 1")
+          @Max(value = 365, message = "最近天数不能超过 365")
+          @Parameter(description = "只看最近 N 天")
+          Integer recentDays) {
     Long userId = (Long) request.getAttribute("userId");
-    return Result.success(researchService.getSavedReports(userId, page, size, keyword));
+    return Result.success(
+        researchService.getSavedReports(userId, page, size, keyword, year, sort, recentDays));
   }
 
   @GetMapping("/reports/{id}")
@@ -83,6 +100,66 @@ public class ResearchController {
       @PathVariable @Min(value = 1, message = "报告 ID 必须大于等于 1") Long id) {
     Long userId = (Long) request.getAttribute("userId");
     return Result.success(researchService.getSavedReport(userId, id));
+  }
+
+  @PostMapping("/drafts")
+  @Operation(summary = "创建研报草稿")
+  public Result<ResearchDraftView> createDraft(
+      HttpServletRequest request, @Valid @RequestBody ResearchDraftRequest draftRequest) {
+    Long userId = (Long) request.getAttribute("userId");
+    return Result.success(researchService.createDraft(userId, draftRequest));
+  }
+
+  @GetMapping("/drafts")
+  @Operation(summary = "分页获取研报草稿")
+  public Result<PageResult<ResearchDraftView>> getDrafts(
+      HttpServletRequest request,
+      @RequestParam(defaultValue = "1") @Parameter(description = "页码") int page,
+      @RequestParam(defaultValue = "20") @Parameter(description = "每页数量") int size) {
+    Long userId = (Long) request.getAttribute("userId");
+    return Result.success(researchService.getDrafts(userId, page, size));
+  }
+
+  @GetMapping("/drafts/{id}")
+  @Operation(summary = "获取研报草稿详情")
+  public Result<ResearchDraftView> getDraft(
+      HttpServletRequest request,
+      @PathVariable @Min(value = 1, message = "草稿 ID 必须大于等于 1") Long id) {
+    Long userId = (Long) request.getAttribute("userId");
+    return Result.success(researchService.getDraft(userId, id));
+  }
+
+  @PutMapping("/drafts/{id}")
+  @Operation(summary = "更新研报草稿")
+  public Result<Void> updateDraft(
+      HttpServletRequest request,
+      @PathVariable @Min(value = 1, message = "草稿 ID 必须大于等于 1") Long id,
+      @Valid @RequestBody ResearchDraftRequest draftRequest) {
+    Long userId = (Long) request.getAttribute("userId");
+    researchService.updateDraft(userId, id, draftRequest);
+    return Result.success(null);
+  }
+
+  @DeleteMapping("/drafts/{id}")
+  @Operation(summary = "删除研报草稿")
+  public Result<Void> deleteDraft(
+      HttpServletRequest request,
+      @PathVariable @Min(value = 1, message = "草稿 ID 必须大于等于 1") Long id) {
+    Long userId = (Long) request.getAttribute("userId");
+    researchService.deleteDraft(userId, id);
+    return Result.success(null);
+  }
+
+  @GetMapping("/note/{stockCode}")
+  @Operation(summary = "获取观察池备注、标签和研究状态")
+  public Result<ResearchNoteView> getResearchNote(
+      HttpServletRequest request,
+      @PathVariable
+          @Pattern(regexp = "^\\d{6}$", message = "股票代码必须是 6 位数字")
+          @Parameter(description = "股票代码")
+          String stockCode) {
+    Long userId = (Long) request.getAttribute("userId");
+    return Result.success(userService.getResearchNote(userId, stockCode));
   }
 
   @PostMapping("/note")

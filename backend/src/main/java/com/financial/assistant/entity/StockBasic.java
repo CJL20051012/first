@@ -45,6 +45,9 @@ public class StockBasic {
   private Double change;
 
   @TableField(exist = false)
+  private Double price;
+
+  @TableField(exist = false)
   private Double pe;
 
   @TableField(exist = false)
@@ -67,6 +70,9 @@ public class StockBasic {
 
   @TableField(exist = false)
   private Double factorScore;
+
+  @TableField(exist = false)
+  private Double score;
 
   @TableField(exist = false)
   private Double profitabilityScore;

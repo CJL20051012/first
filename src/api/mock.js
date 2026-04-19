@@ -50,6 +50,7 @@ export const mockStockDetail = {
 
 export const mockUserInfo = {
   name: '张三',
+  role: 'USER',
   avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan',
   registerDate: '2024-01-15'
 }
@@ -93,6 +94,31 @@ export const mockRadarData = {
 
 export const mockAICompareAnalysis =
   '贵州茅台在营收、利润和现金流方面整体优于五粮液，但两者都具备白酒龙头公司的经营韧性。'
+
+export const mockDetailedCompareReport = `
+## 一、执行摘要
+贵州茅台与五粮液都具备白酒龙头属性，但在收入规模、利润厚度和现金流表现上，贵州茅台当前更占优。五粮液在结构升级和增长弹性上仍具备持续观察价值。
+
+## 二、对比范围与公司画像
+- 公司 A：贵州茅台（600519），白酒行业。
+- 公司 B：五粮液（000858），白酒行业。
+- 报告年度：2024 年。
+
+## 三、核心财务指标逐项对照
+- 营业收入：贵州茅台体量更大。
+- 净利润：贵州茅台利润贡献更高。
+- ROE：贵州茅台股东回报效率更强。
+
+## 四、增长、盈利与现金流拆解
+两家公司都处在成熟消费龙头区间，但贵州茅台在盈利质量和现金流覆盖上更稳，五粮液则更适合继续跟踪产品结构与渠道优化后的增长兑现。
+
+## 五、风险与待验证问题
+- 需继续验证行业景气度切换对高端白酒需求的影响。
+- 需跟踪新年度利润增速与现金流是否继续匹配。
+
+## 六、适用场景与后续跟踪
+适合用作消费龙头横向研究的详细草稿首版，后续可继续补充估值、渠道与区域动销信息。
+`.trim()
 
 export const mockAIInterpretation = {
   '600519': '公司营收、利润与现金流表现较强，整体财务质量优秀。'

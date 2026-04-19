@@ -1,5 +1,10 @@
 import apiClient from './client.js'
-import { mockAICompareAnalysis, mockCompareData, mockRadarData } from './mock.js'
+import {
+  mockAICompareAnalysis,
+  mockCompareData,
+  mockDetailedCompareReport,
+  mockRadarData
+} from './mock.js'
 
 const compareApiMode =
   import.meta.env.MODE === 'test' ? 'mock' : (import.meta.env.VITE_COMPARE_API_MODE || 'real')
@@ -42,5 +47,18 @@ export function getAICompareAnalysis(codeA, codeB, year) {
   return requestCompareData(
     () => apiClient.post('/compare/ai-analysis', buildPayload(codeA, codeB, year)),
     { content: mockAICompareAnalysis }
+  )
+}
+
+export function getDetailedCompareReport(codeA, codeB, year) {
+  return requestCompareData(
+    () => apiClient.post('/compare/detailed-report', buildPayload(codeA, codeB, year)),
+    {
+      content: mockDetailedCompareReport,
+      provider: 'mock',
+      source: 'mock',
+      fallback: false,
+      generatedAt: new Date().toISOString()
+    }
   )
 }

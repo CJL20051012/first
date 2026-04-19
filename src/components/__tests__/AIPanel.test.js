@@ -26,9 +26,15 @@ describe('AIPanel', () => {
   })
 
   it('renders content and hint text', () => {
-    const wrapper = mountPanel({ content: 'AI 摘要' })
+    const wrapper = mountPanel({
+      content: 'AI 摘要',
+      provider: 'deepseek',
+      source: 'deepseek',
+      generatedAt: '2026-04-13T21:30:00'
+    })
     expect(wrapper.find('[data-testid="ai-content"]').text()).toContain('AI 摘要')
     expect(wrapper.text()).toContain('2024 年')
     expect(wrapper.text()).toContain('盈利能力')
+    expect(wrapper.find('[data-testid="ai-meta"]').text()).toContain('DeepSeek 实时生成')
   })
 })

@@ -27,6 +27,30 @@ describe('AuthAPI', () => {
       })
       expect(result).toEqual(mockResponse)
     })
+
+    it('returns a dev mock token when the backend is unavailable in dev', async () => {
+      apiClient.post.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
+
+      const result = await login('dev-user', 'password123')
+
+      expect(result).toMatchObject({
+        token: 'dev-mock-token:dev-user',
+        devFallback: true
+      })
+      expect(result.user.username).toBe('dev-user')
+    })
+
+    it('does not fall back for backend business errors', async () => {
+      const businessError = Object.assign(new Error('用户名或密码错误'), {
+        response: {
+          status: 401,
+          data: { message: '用户名或密码错误' }
+        }
+      })
+      apiClient.post.mockRejectedValue(businessError)
+
+      await expect(login('testuser', 'bad-password')).rejects.toBe(businessError)
+    })
   })
 
   describe('register', () => {
@@ -53,6 +77,15 @@ describe('AuthAPI', () => {
 
       expect(apiClient.get).toHaveBeenCalledWith('/user/info')
       expect(result).toEqual(mockResponse)
+    })
+
+    it('returns mock user info when the backend is unavailable in dev', async () => {
+      apiClient.get.mockRejectedValue(Object.assign(new Error('ECONNREFUSED'), { code: 'ECONNREFUSED' }))
+
+      const result = await getUserInfo()
+
+      expect(result.username).toBeTruthy()
+      expect(result.role).toBe('USER')
     })
   })
 })

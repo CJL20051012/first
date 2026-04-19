@@ -1,6 +1,7 @@
 package com.financial.assistant.config;
 
 import com.financial.assistant.service.MarketDataSyncService;
+import com.financial.assistant.service.NewsService;
 import com.financial.assistant.service.SyncJobLogService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -13,14 +14,17 @@ import org.springframework.stereotype.Component;
 public class MarketDataScheduler {
 
   private final MarketDataSyncService marketDataSyncService;
+  private final NewsService newsService;
   private final MarketDataSyncStatusTracker statusTracker;
   private final SyncJobLogService syncJobLogService;
 
   public MarketDataScheduler(
       MarketDataSyncService marketDataSyncService,
+      NewsService newsService,
       MarketDataSyncStatusTracker statusTracker,
       SyncJobLogService syncJobLogService) {
     this.marketDataSyncService = marketDataSyncService;
+    this.newsService = newsService;
     this.statusTracker = statusTracker;
     this.syncJobLogService = syncJobLogService;
   }
@@ -41,6 +45,11 @@ public class MarketDataScheduler {
         "financial-reports",
         "financial reports",
         marketDataSyncService::syncWatchlistFinancialReports);
+  }
+
+  @Scheduled(cron = "#{@syncScheduleProperties.financialNewsCron}")
+  public void syncFinancialNews() {
+    runSafely("financial-news", "financial news", newsService::syncFinancialNews);
   }
 
   private void runSafely(String taskKey, String taskName, java.util.function.IntSupplier task) {

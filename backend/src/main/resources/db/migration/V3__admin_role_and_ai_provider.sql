@@ -1,0 +1,3 @@
+ALTER TABLE t_user ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'USER';
+
+UPDATE t_user SET role = 'USER' WHERE role IS NULL OR role = '';

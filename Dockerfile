@@ -7,7 +7,8 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY index.html vite.config.js vitest.config.js eslint.config.js .prettierrc.json ./
+COPY index.html vite.config.js vitest.config.js eslint.config.js postcss.config.js tailwind.config.js .prettierrc.json ./
+COPY scripts ./scripts
 COPY src ./src
 RUN npm run build
 

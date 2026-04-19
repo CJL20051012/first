@@ -7,18 +7,23 @@ import com.financial.assistant.common.ErrorKeys;
 import com.financial.assistant.dto.PageResult;
 import com.financial.assistant.dto.ReportSnapshotDetailView;
 import com.financial.assistant.dto.ReportSnapshotView;
+import com.financial.assistant.dto.ResearchDraftRequest;
+import com.financial.assistant.dto.ResearchDraftView;
 import com.financial.assistant.dto.ResearchReport;
 import com.financial.assistant.dto.StockFinancialDataResponse;
 import com.financial.assistant.entity.ReportSnapshot;
+import com.financial.assistant.entity.ResearchDraft;
 import com.financial.assistant.entity.StockBasic;
+import com.financial.assistant.mapper.ResearchDraftMapper;
 import com.financial.assistant.mapper.ReportSnapshotMapper;
+import com.financial.assistant.service.NotificationService;
 import com.financial.assistant.service.ResearchService;
 import com.financial.assistant.service.StockService;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +32,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ResearchServiceImpl implements ResearchService {
 
+  private static final String DEFAULT_SORT = "created_desc";
+  private static final String DEFAULT_DRAFT_SOURCE = "manual";
+  private static final String DEFAULT_DRAFT_STATUS = "draft";
+
   private final StockService stockService;
   private final ReportSnapshotMapper reportSnapshotMapper;
+  private final ResearchDraftMapper researchDraftMapper;
+  private final NotificationService notificationService;
 
   @Override
   public ResearchReport getResearchReport(String stockCode, Integer year) {
@@ -40,8 +51,8 @@ public class ResearchServiceImpl implements ResearchService {
             "%s %d 年报显示营收 %.2f 亿元、净利润 %.2f 亿元，ROE %.1f%%，资产负债率 %.1f%%。",
             stock.getName(),
             financial.getYear(),
-            financial.getRevenue(),
-            financial.getNetProfit(),
+            valueOrDefault(financial.getRevenue()),
+            valueOrDefault(financial.getNetProfit()),
             safePercent(financial.getRoe()),
             safePercent(financial.getDebtRatio()));
     String companyProfile =
@@ -99,11 +110,24 @@ public class ResearchServiceImpl implements ResearchService {
     }
 
     StockBasic stock = stockService.getStockDetail(stockCode);
-    ReportSnapshot snapshot = new ReportSnapshot();
-    snapshot.setUserId(userId);
-    snapshot.setStockCode(stockCode);
+    ReportSnapshot existing =
+        reportSnapshotMapper.selectOne(
+            new LambdaQueryWrapper<ReportSnapshot>()
+                .eq(ReportSnapshot::getUserId, userId)
+                .eq(ReportSnapshot::getStockCode, stockCode)
+                .eq(ReportSnapshot::getYear, year)
+                .orderByDesc(ReportSnapshot::getUpdateTime)
+                .orderByDesc(ReportSnapshot::getId)
+                .last("LIMIT 1"));
+    ReportSnapshot snapshot = existing == null ? new ReportSnapshot() : existing;
+    if (snapshot.getId() == null) {
+      snapshot.setUserId(userId);
+      snapshot.setStockCode(stockCode);
+      snapshot.setYear(year);
+      snapshot.setCreateTime(LocalDateTime.now());
+    }
+
     snapshot.setStockName(stock.getName());
-    snapshot.setYear(year);
     snapshot.setSummary(report.getSummary());
     snapshot.setCompanyProfile(report.getCompanyProfile());
     snapshot.setFinancialHighlights(report.getFinancialHighlights());
@@ -112,18 +136,44 @@ public class ResearchServiceImpl implements ResearchService {
     snapshot.setRiskSignals(report.getRiskSignals());
     snapshot.setAiConclusion(report.getAiConclusion());
     snapshot.setReportMarkdown(toMarkdown(stock.getName(), stockCode, year, report));
-    snapshot.setCreateTime(LocalDateTime.now());
     snapshot.setUpdateTime(LocalDateTime.now());
-    reportSnapshotMapper.insert(snapshot);
+
+    if (existing == null) {
+      reportSnapshotMapper.insert(snapshot);
+    } else {
+      reportSnapshotMapper.updateById(snapshot);
+    }
+
+    notificationService.createNotification(
+        userId, "report_ready", stock.getName() + " 研报已保存", "您的研报快照已成功保存");
   }
 
   @Override
   public PageResult<ReportSnapshotView> getSavedReports(Long userId, int page, int size) {
-    return getSavedReports(userId, page, size, null);
+    return getSavedReports(userId, page, size, null, null, DEFAULT_SORT);
   }
 
   @Override
-  public PageResult<ReportSnapshotView> getSavedReports(Long userId, int page, int size, String keyword) {
+  public PageResult<ReportSnapshotView> getSavedReports(
+      Long userId, int page, int size, String keyword) {
+    return getSavedReports(userId, page, size, keyword, null, DEFAULT_SORT);
+  }
+
+  @Override
+  public PageResult<ReportSnapshotView> getSavedReports(
+      Long userId, int page, int size, String keyword, Integer year) {
+    return getSavedReports(userId, page, size, keyword, year, DEFAULT_SORT);
+  }
+
+  @Override
+  public PageResult<ReportSnapshotView> getSavedReports(
+      Long userId, int page, int size, String keyword, Integer year, String sort) {
+    return getSavedReports(userId, page, size, keyword, year, sort, null);
+  }
+
+  @Override
+  public PageResult<ReportSnapshotView> getSavedReports(
+      Long userId, int page, int size, String keyword, Integer year, String sort, Integer recentDays) {
     if (userId == null) {
       throw new BusinessException(401, ErrorKeys.UNAUTHORIZED, "请先登录后查看报告中心");
     }
@@ -131,9 +181,7 @@ public class ResearchServiceImpl implements ResearchService {
     int normalizedPage = Math.max(page, 1);
     int normalizedSize = Math.min(Math.max(size, 1), 100);
     LambdaQueryWrapper<ReportSnapshot> wrapper =
-        new LambdaQueryWrapper<ReportSnapshot>()
-            .eq(ReportSnapshot::getUserId, userId)
-            .orderByDesc(ReportSnapshot::getCreateTime);
+        new LambdaQueryWrapper<ReportSnapshot>().eq(ReportSnapshot::getUserId, userId);
     String normalizedKeyword = keyword == null ? "" : keyword.trim();
     if (!normalizedKeyword.isBlank()) {
       wrapper.and(
@@ -145,23 +193,19 @@ public class ResearchServiceImpl implements ResearchService {
                   .or()
                   .like(ReportSnapshot::getSummary, normalizedKeyword));
     }
+    if (year != null) {
+      wrapper.eq(ReportSnapshot::getYear, year);
+    }
+    if (recentDays != null) {
+      wrapper.ge(ReportSnapshot::getCreateTime, LocalDateTime.now().minusDays(recentDays));
+    }
+    applyReportSort(wrapper, sort);
+
     Page<ReportSnapshot> result =
-        reportSnapshotMapper.selectPage(
-            new Page<>(normalizedPage, normalizedSize), wrapper);
+        reportSnapshotMapper.selectPage(new Page<>(normalizedPage, normalizedSize), wrapper);
 
     return new PageResult<>(
-        result.getRecords().stream()
-            .map(
-                item ->
-                    new ReportSnapshotView(
-                        item.getId(),
-                        item.getStockCode(),
-                        item.getStockName(),
-                        item.getYear(),
-                        item.getSummary(),
-                        item.getReportMarkdown(),
-                        item.getCreateTime()))
-            .toList(),
+        result.getRecords().stream().map(this::toSnapshotView).toList(),
         result.getTotal(),
         normalizedPage,
         normalizedSize);
@@ -213,6 +257,141 @@ public class ResearchServiceImpl implements ResearchService {
         snapshot.getCreateTime());
   }
 
+  @Override
+  @Transactional
+  public ResearchDraftView createDraft(Long userId, ResearchDraftRequest request) {
+    if (userId == null) {
+      throw new BusinessException(401, ErrorKeys.UNAUTHORIZED, "请先登录后再创建草稿");
+    }
+
+    LocalDateTime now = LocalDateTime.now();
+    ResearchDraft draft = new ResearchDraft();
+    draft.setUserId(userId);
+    draft.setTitle(blankFallback(request.getTitle(), "未命名研报草稿"));
+    draft.setStockCode(normalizeStockCode(request.getStockCode()));
+    draft.setContent(blankFallback(request.getContent(), ""));
+    draft.setSource(normalizeDraftSource(request.getSource()));
+    draft.setStatus(DEFAULT_DRAFT_STATUS);
+    draft.setCreateTime(now);
+    draft.setUpdateTime(now);
+    researchDraftMapper.insert(draft);
+    return toResearchDraftView(draft);
+  }
+
+  @Override
+  public PageResult<ResearchDraftView> getDrafts(Long userId, int page, int size) {
+    if (userId == null) {
+      throw new BusinessException(401, ErrorKeys.UNAUTHORIZED, "请先登录后再查看草稿");
+    }
+
+    int normalizedPage = Math.max(page, 1);
+    int normalizedSize = Math.min(Math.max(size, 1), 100);
+    Page<ResearchDraft> result =
+        researchDraftMapper.selectPage(
+            new Page<>(normalizedPage, normalizedSize),
+            new LambdaQueryWrapper<ResearchDraft>()
+                .eq(ResearchDraft::getUserId, userId)
+                .eq(ResearchDraft::getStatus, DEFAULT_DRAFT_STATUS)
+                .orderByDesc(ResearchDraft::getUpdateTime)
+                .orderByDesc(ResearchDraft::getId));
+
+    return new PageResult<>(
+        result.getRecords().stream().map(this::toResearchDraftView).toList(),
+        result.getTotal(),
+        normalizedPage,
+        normalizedSize);
+  }
+
+  @Override
+  public ResearchDraftView getDraft(Long userId, Long draftId) {
+    if (userId == null) {
+      throw new BusinessException(401, ErrorKeys.UNAUTHORIZED, "请先登录后再查看草稿");
+    }
+    return toResearchDraftView(requireOwnedDraft(userId, draftId));
+  }
+
+  @Override
+  @Transactional
+  public void updateDraft(Long userId, Long draftId, ResearchDraftRequest request) {
+    if (userId == null) {
+      throw new BusinessException(401, ErrorKeys.UNAUTHORIZED, "请先登录后再更新草稿");
+    }
+
+    ResearchDraft draft = requireOwnedDraft(userId, draftId);
+    draft.setTitle(blankFallback(request.getTitle(), draft.getTitle()));
+    draft.setStockCode(normalizeStockCode(request.getStockCode()));
+    draft.setContent(blankFallback(request.getContent(), ""));
+    draft.setSource(normalizeDraftSource(request.getSource()));
+    draft.setUpdateTime(LocalDateTime.now());
+    researchDraftMapper.updateById(draft);
+  }
+
+  @Override
+  @Transactional
+  public void deleteDraft(Long userId, Long draftId) {
+    if (userId == null) {
+      throw new BusinessException(401, ErrorKeys.UNAUTHORIZED, "请先登录后再删除草稿");
+    }
+    ResearchDraft draft = requireOwnedDraft(userId, draftId);
+    researchDraftMapper.deleteById(draft.getId());
+  }
+
+  private ReportSnapshotView toSnapshotView(ReportSnapshot item) {
+    return new ReportSnapshotView(
+        item.getId(),
+        item.getStockCode(),
+        item.getStockName(),
+        item.getYear(),
+        item.getSummary(),
+        item.getReportMarkdown(),
+        item.getCreateTime());
+  }
+
+  private ResearchDraftView toResearchDraftView(ResearchDraft draft) {
+    return new ResearchDraftView(
+        draft.getId(),
+        draft.getTitle(),
+        blankFallback(draft.getStockCode(), ""),
+        blankFallback(draft.getContent(), ""),
+        normalizeDraftSource(draft.getSource()),
+        blankFallback(draft.getStatus(), DEFAULT_DRAFT_STATUS),
+        draft.getCreateTime(),
+        draft.getUpdateTime());
+  }
+
+  private ResearchDraft requireOwnedDraft(Long userId, Long draftId) {
+    ResearchDraft draft =
+        researchDraftMapper.selectOne(
+            new LambdaQueryWrapper<ResearchDraft>()
+                .eq(ResearchDraft::getId, draftId)
+                .eq(ResearchDraft::getUserId, userId)
+                .last("LIMIT 1"));
+    if (draft == null) {
+      throw new BusinessException(404, ErrorKeys.NOT_FOUND, "未找到该研报草稿");
+    }
+    return draft;
+  }
+
+  private String normalizeDraftSource(String source) {
+    return blankFallback(source, DEFAULT_DRAFT_SOURCE);
+  }
+
+  private String normalizeStockCode(String stockCode) {
+    String normalized = blankFallback(stockCode, "");
+    return normalized.isBlank() ? null : normalized;
+  }
+
+  private void applyReportSort(LambdaQueryWrapper<ReportSnapshot> wrapper, String sort) {
+    switch (sort == null ? DEFAULT_SORT : sort) {
+      case "created_asc" -> wrapper.orderByAsc(ReportSnapshot::getCreateTime);
+      case "year_desc" ->
+          wrapper.orderByDesc(ReportSnapshot::getYear).orderByDesc(ReportSnapshot::getCreateTime);
+      case "year_asc" ->
+          wrapper.orderByAsc(ReportSnapshot::getYear).orderByDesc(ReportSnapshot::getCreateTime);
+      default -> wrapper.orderByDesc(ReportSnapshot::getCreateTime);
+    }
+  }
+
   private String buildGrowthAnalysis(Double yoyRevenue, Double yoyNetProfit) {
     double revenue = valueOrDefault(yoyRevenue);
     double profit = valueOrDefault(yoyNetProfit);
@@ -244,11 +423,10 @@ public class ResearchServiceImpl implements ResearchService {
     return "当前财务结构整体稳健，但仍需持续关注行业波动与业绩兑现。";
   }
 
-  private String toMarkdown(
-      String stockName, String stockCode, Integer year, ResearchReport report) {
+  private String toMarkdown(String stockName, String stockCode, Integer year, ResearchReport report) {
     return String.join(
         "\n\n",
-        "# " + stockName + "（" + stockCode + "）" + year + " 研究报告",
+        "# " + stockName + "（" + stockCode + "）" + year + " 年研究报告",
         "## 摘要\n" + blankFallback(report.getSummary(), "暂无摘要"),
         "## 公司概况\n" + blankFallback(report.getCompanyProfile(), "暂无公司概况"),
         "## 财务亮点\n" + blankFallback(report.getFinancialHighlights(), "暂无财务亮点"),
@@ -308,13 +486,13 @@ public class ResearchServiceImpl implements ResearchService {
 
   private List<String> buildDataQualityWarnings(StockFinancialDataResponse financial) {
     List<String> warnings = new ArrayList<>();
-    if (financial.getRevenue() <= 0D) {
+    if (valueOrDefault(financial.getRevenue()) <= 0D) {
       warnings.add("营收数据缺失或为 0，摘要可信度需要人工复核。");
     }
-    if (financial.getNetProfit() <= 0D) {
+    if (valueOrDefault(financial.getNetProfit()) <= 0D) {
       warnings.add("净利润数据缺失或为 0，盈利质量判断需要人工复核。");
     }
-    if (financial.getOperatingCashFlow() == 0D) {
+    if (valueOrDefault(financial.getOperatingCashFlow()) == 0D) {
       warnings.add("经营现金流为 0 或缺失，现金流分析可能偏保守。");
     }
     if (warnings.isEmpty()) {
@@ -344,19 +522,23 @@ public class ResearchServiceImpl implements ResearchService {
     return String.join("\n", warnings.stream().map(item -> "- " + item).toList());
   }
 
-  private double scoreHigherBetter(double value, double weakLine, double strongLine) {
-    return roundScore(clamp((value - weakLine) / (strongLine - weakLine) * 100D, 0D, 100D));
+  private double scoreHigherBetter(Double value, double weakLine, double strongLine) {
+    return roundScore(
+        clamp((valueOrDefault(value) - weakLine) / (strongLine - weakLine) * 100D, 0D, 100D));
   }
 
-  private double scoreLowerBetter(double value, double weakLine, double strongLine) {
-    return roundScore(clamp((weakLine - value) / (weakLine - strongLine) * 100D, 0D, 100D));
+  private double scoreLowerBetter(Double value, double weakLine, double strongLine) {
+    return roundScore(
+        clamp((weakLine - valueOrDefault(value)) / (weakLine - strongLine) * 100D, 0D, 100D));
   }
 
   private double cashflowScore(StockFinancialDataResponse financial) {
-    if (financial.getNetProfit() <= 0D) {
-      return financial.getOperatingCashFlow() > 0D ? 70D : 40D;
+    double netProfit = valueOrDefault(financial.getNetProfit());
+    double operatingCashFlow = valueOrDefault(financial.getOperatingCashFlow());
+    if (netProfit <= 0D) {
+      return operatingCashFlow > 0D ? 70D : 40D;
     }
-    return roundScore(clamp(financial.getOperatingCashFlow() / financial.getNetProfit() * 80D, 0D, 100D));
+    return roundScore(clamp(operatingCashFlow / netProfit * 80D, 0D, 100D));
   }
 
   private double average(double... values) {

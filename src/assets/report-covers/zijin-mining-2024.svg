@@ -1,0 +1,22 @@
+<svg width="1200" height="675" viewBox="0 0 1200 675" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="675" rx="36" fill="url(#bg)"/>
+  <path d="M74 522C192 470 300 438 404 372C490 318 572 222 632 122" stroke="rgba(255,255,255,0.1)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M72 604C200 560 326 536 444 486C532 448 620 382 700 298" stroke="rgba(255,255,255,0.08)" stroke-width="18" stroke-linecap="round"/>
+  <path d="M118 528L274 252L430 528H118Z" fill="#F9E6AC" fill-opacity="0.92"/>
+  <path d="M206 528L318 340L430 528H206Z" fill="#E2B75D" fill-opacity="0.9"/>
+  <circle cx="982" cy="140" r="124" fill="rgba(255,255,255,0.08)"/>
+  <path d="M650 436C722 412 796 372 860 330C934 282 988 230 1058 162" stroke="#F8E2A7" stroke-width="18" stroke-linecap="round"/>
+  <path d="M648 506C726 492 814 470 892 432C968 396 1028 340 1082 280" stroke="#D8A94A" stroke-width="12" stroke-linecap="round"/>
+  <text x="542" y="164" fill="#F9EACC" font-size="34" font-family="Arial, sans-serif" letter-spacing="5">RESOURCE CYCLE</text>
+  <text x="542" y="244" fill="white" font-size="78" font-weight="700" font-family="Arial, sans-serif">ZIJIN MINING</text>
+  <text x="542" y="304" fill="#F5E5BC" font-size="32" font-family="Arial, sans-serif">2024 Gold &amp; Copper Price Elasticity Review</text>
+  <rect x="542" y="388" width="494" height="160" rx="30" fill="rgba(255,255,255,0.1)"/>
+  <text x="586" y="454" fill="#FFF9EA" font-size="28" font-family="Arial, sans-serif">Gold and copper uplift profit elasticity together.</text>
+  <text x="586" y="502" fill="#FFF9EA" font-size="28" font-family="Arial, sans-serif">Focus on project delivery, capex and cash conversion.</text>
+  <defs>
+    <linearGradient id="bg" x1="54" y1="46" x2="1104" y2="628" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#25150C"/>
+      <stop offset="1" stop-color="#9A6420"/>
+    </linearGradient>
+  </defs>
+</svg>

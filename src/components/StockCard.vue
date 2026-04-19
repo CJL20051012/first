@@ -50,20 +50,20 @@ const changeText = computed(() => {
 .stock-card {
   width: 100%;
   padding: 18px;
-  border: 1px solid var(--color-border-light);
-  border-radius: 22px;
+  outline: 1px solid rgba(220, 227, 235, 0.15);
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.82);
   text-align: left;
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    outline-color 0.2s ease;
 }
 
 .stock-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(36, 87, 245, 0.22);
+  outline-color: rgba(0, 94, 161, 0.22);
   box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
 }
 

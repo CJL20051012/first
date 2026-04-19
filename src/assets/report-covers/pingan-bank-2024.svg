@@ -1,0 +1,28 @@
+<svg width="1200" height="675" viewBox="0 0 1200 675" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="675" rx="36" fill="url(#bg)"/>
+  <rect x="64" y="64" width="358" height="547" rx="32" fill="rgba(255,255,255,0.08)"/>
+  <path d="M184 516V312C184 286.595 204.595 266 230 266H318C343.405 266 364 286.595 364 312V516" fill="url(#tower)"/>
+  <path d="M232 516V224C232 198.595 252.595 178 278 178H428C453.405 178 474 198.595 474 224V516" fill="#E8F2FD" fill-opacity="0.92"/>
+  <path d="M304 516V132C304 106.595 324.595 86 350 86H554C579.405 86 600 106.595 600 132V516" fill="#F7FBFF"/>
+  <path d="M350 180H554" stroke="#98B7D8" stroke-width="16" stroke-linecap="round"/>
+  <path d="M710 444C780 420 844 368 886 320C919 282 952 230 984 192L1038 248L1116 128" stroke="#DDF0FF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="708" cy="444" r="16" fill="#E7F3FF"/>
+  <circle cx="884" cy="320" r="16" fill="#E7F3FF"/>
+  <circle cx="1038" cy="248" r="16" fill="#E7F3FF"/>
+  <circle cx="1116" cy="128" r="16" fill="#E7F3FF"/>
+  <text x="708" y="170" fill="#EAF4FF" font-size="34" font-family="Arial, sans-serif" letter-spacing="4">DEEP RESEARCH</text>
+  <text x="708" y="244" fill="white" font-size="76" font-weight="700" font-family="Arial, sans-serif">PING AN BANK</text>
+  <text x="708" y="302" fill="#D6E8FA" font-size="32" font-family="Arial, sans-serif">2024 Annual Review</text>
+  <rect x="708" y="510" width="338" height="74" rx="22" fill="rgba(255,255,255,0.12)"/>
+  <text x="742" y="557" fill="#F7FBFF" font-size="28" font-family="Arial, sans-serif">Asset quality / Net interest margin</text>
+  <defs>
+    <linearGradient id="bg" x1="90" y1="54" x2="1102" y2="606" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0D4D86"/>
+      <stop offset="1" stop-color="#0A7AC7"/>
+    </linearGradient>
+    <linearGradient id="tower" x1="230" y1="266" x2="318" y2="516" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A1C8EE"/>
+      <stop offset="1" stop-color="#4E84B8"/>
+    </linearGradient>
+  </defs>
+</svg>

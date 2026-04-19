@@ -63,7 +63,7 @@ defineEmits(['select-tab'])
 .tab-item {
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--color-border);
+  outline: 1px solid rgba(192, 199, 211, 0.3);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.75);
   color: var(--color-text-secondary);
@@ -72,7 +72,7 @@ defineEmits(['select-tab'])
 
 .tab-item.active {
   background: linear-gradient(135deg, var(--color-primary), #3d7cff);
-  border-color: transparent;
+  outline-color: transparent;
   color: #fff;
   box-shadow: 0 12px 24px rgba(36, 87, 245, 0.22);
 }

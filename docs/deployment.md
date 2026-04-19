@@ -22,7 +22,7 @@ Copy-Item .env.production.example .env.production
 - `MYSQL_PASSWORD`
 - `MYSQL_ROOT_PASSWORD`
 - `CORS_ALLOWED_ORIGINS`
-- `APP_AI_PROVIDER` 默认为 `template`；如需外部 AI，再填写 `APP_AI_ENDPOINT`、`APP_AI_API_KEY`、`APP_AI_MODEL`
+- `APP_AI_PROVIDER` 默认为 `template`；如需 DeepSeek，再填写 `APP_AI_BASE_URL`、`APP_AI_API_KEY`、`APP_AI_MODEL`
 
 ### 2. 环境预检查
 
@@ -57,17 +57,18 @@ docker compose ps
 ```powershell
 curl http://localhost:8080/actuator/health
 
-$loginBody = @{ username = "your-user"; password = "your-password" } | ConvertTo-Json
+$loginBody = @{ username = "your-admin"; password = "your-admin-password" } | ConvertTo-Json
 $login = Invoke-RestMethod -Uri "http://localhost:8080/api/user/login" -Method Post -ContentType "application/json" -Body $loginBody
-Invoke-RestMethod -Uri "http://localhost:8080/api/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
+Invoke-RestMethod -Uri "http://localhost:8080/api/admin/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
 ```
 
 重点确认：
 
 - Actuator 顶层 `status=UP`
-- 登录后 `/api/system/sync-status` 可返回前端专用 DTO
+- 管理员登录后 `/api/admin/system/sync-status` 可返回前端专用 DTO
 - 同步任务状态里可看到 `warmup`、`stock-basics`、`quotes`、`financial-reports`
 - 系统状态中可看到数据覆盖、最近成功同步时间、最近失败原因和数据质量提示
+- 打开真实模式下某只缺失财报趋势的股票详情页时，后端会同步等待 AKShare 单股财报拉取；首次访问可能比已缓存股票更慢
 
 ### 5. 冒烟测试
 
@@ -117,9 +118,9 @@ docker compose logs backend --tail=200
 再查看系统状态页或：
 
 ```powershell
-$loginBody = @{ username = "your-user"; password = "your-password" } | ConvertTo-Json
+$loginBody = @{ username = "your-admin"; password = "your-admin-password" } | ConvertTo-Json
 $login = Invoke-RestMethod -Uri "http://localhost:8080/api/user/login" -Method Post -ContentType "application/json" -Body $loginBody
-Invoke-RestMethod -Uri "http://localhost:8080/api/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
+Invoke-RestMethod -Uri "http://localhost:8080/api/admin/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
 ```
 
 ### 4. 需要重新触发预热

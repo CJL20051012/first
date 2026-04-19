@@ -5,6 +5,7 @@ import com.financial.assistant.dto.PageResult;
 import com.financial.assistant.dto.StockFinancialDataResponse;
 import com.financial.assistant.dto.StockFinancialTrendItem;
 import com.financial.assistant.dto.StockScreenerQuery;
+import com.financial.assistant.dto.StockSearchQuery;
 import com.financial.assistant.entity.StockBasic;
 import com.financial.assistant.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -62,11 +62,11 @@ public class StockController {
 
   @GetMapping("/search")
   @Operation(summary = "搜索股票")
-  public Result<List<StockBasic>> searchStocks(
-      @RequestParam @Size(max = 50, message = "关键词长度不能超过 50 个字符") String keyword,
+  public Result<PageResult<StockBasic>> searchStocks(
+      @Valid @ModelAttribute StockSearchQuery query,
       HttpServletRequest request) {
     Long userId = (Long) request.getAttribute("userId");
-    return Result.success(stockService.searchStocks(keyword, userId));
+    return Result.success(stockService.searchStocks(query, userId));
   }
 
   @GetMapping("/screener")

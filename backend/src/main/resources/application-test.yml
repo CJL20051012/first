@@ -17,6 +17,8 @@ security:
     window-seconds: 30
 
 app:
+  admin:
+    enabled: false
   data:
     mode: mock
   sync:

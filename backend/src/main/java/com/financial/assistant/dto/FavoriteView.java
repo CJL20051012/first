@@ -14,6 +14,14 @@ public class FavoriteView {
 
   private String stockName;
 
+  private String industry;
+
+  private Double price;
+
+  private Double change;
+
+  private String marketCap;
+
   private String tags;
 
   private String note;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { reactive } from 'vue'
 import SystemStatusView from '../SystemStatusView.vue'
 
@@ -22,19 +23,10 @@ describe('SystemStatusView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     systemStoreState.snapshot = {
-      mode: 'mock',
       dataSource: 'akshare',
-      stockCount: 5,
-      financialReportCount: 12,
-      quoteSnapshotCount: 8,
-      watchlistSize: 4,
-      dataCoverage: {
-        financialReportsPerStock: 2.4,
-        quoteSnapshotsPerStock: 1.6
-      },
-      latestSuccessfulSyncAt: '2024-01-01T09:00:10',
-      latestFailureReason: '',
-      dataQualityWarnings: ['核心财务字段完整']
+      stockCount: 5312,
+      financialReportCount: 4890,
+      quoteSnapshotCount: 120402
     }
     systemStoreState.loading = false
     systemStoreState.error = ''
@@ -43,36 +35,33 @@ describe('SystemStatusView', () => {
         key: 'warmup',
         state: 'SUCCESS',
         summary: '预热完成',
-        lastStartedAt: '2024-01-01T09:00:00',
-        lastSucceededAt: '2024-01-01T09:00:10'
+        count: '42 份/分钟'
       }
     ]
-    systemStoreState.recentLogs = [
-      {
-        taskName: 'warmup',
-        state: 'SUCCESS',
-        summary: '预热完成',
-        createTime: '2024-01-01T09:00:10'
-      }
-    ]
+    systemStoreState.recentLogs = []
   })
 
-  it('renders the dedicated frontend sync status DTO', async () => {
-    const wrapper = mount(SystemStatusView)
+  it('renders the admin-only system status dashboard', async () => {
+    const wrapper = mount(SystemStatusView, {
+      global: { plugins: [createPinia()] }
+    })
     await flushPromises()
 
     expect(fetchStatusMock).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('系统状态')
     expect(wrapper.text()).toContain('akshare')
-    expect(wrapper.text()).toContain('股票基础信息')
     expect(wrapper.text()).toContain('启动预热')
     expect(wrapper.text()).toContain('预热完成')
+    expect(wrapper.text()).toContain('数据完整度报告')
   })
 
   it('shows an error state when protected status loading fails', () => {
     systemStoreState.snapshot = null
     systemStoreState.error = '请先登录'
 
-    const wrapper = mount(SystemStatusView)
+    const wrapper = mount(SystemStatusView, {
+      global: { plugins: [createPinia()] }
+    })
 
     expect(wrapper.text()).toContain('请先登录')
   })

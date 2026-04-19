@@ -44,4 +44,12 @@ public class CompareController {
         compareService.getAICompareAnalysis(
             request.getCodeA(), request.getCodeB(), request.getYear()));
   }
+
+  @PostMapping("/detailed-report")
+  @Operation(summary = "鐢熸垚鍙岃偂瀵规瘮璇︾粏鎶ュ憡")
+  public Result<ContentResponse> detailedReport(@Valid @RequestBody CompareRequest request) {
+    return Result.success(
+        compareService.getDetailedCompareReport(
+            request.getCodeA(), request.getCodeB(), request.getYear()));
+  }
 }

@@ -262,6 +262,19 @@ function resetBrandPointer() {
   pointerInside.value = false
 }
 
+function getSubmitErrorMessage(error) {
+  const responseMessage = error?.response?.data?.message
+  const message = responseMessage || error?.message || ''
+
+  if (!error?.response && /Network Error|Failed to fetch|ERR_CONNECTION_REFUSED|ECONNREFUSED|timeout/i.test(message)) {
+    return import.meta.env.DEV
+      ? '当前连接不到本地后端，开发模式会自动使用本地演示登录；请刷新后重试。'
+      : '无法连接后端服务，请确认服务已启动后重试。'
+  }
+
+  return message || AUTH_COPY.submitFailed
+}
+
 async function handleSubmit() {
   if (!username.value.trim() || !password.value.trim()) {
     errorMessage.value = AUTH_COPY.missingCredentials
@@ -281,7 +294,7 @@ async function handleSubmit() {
 
     router.push('/')
   } catch (error) {
-    errorMessage.value = error?.response?.data?.message || error?.message || AUTH_COPY.submitFailed
+    errorMessage.value = getSubmitErrorMessage(error)
   } finally {
     loading.value = false
   }
@@ -332,7 +345,7 @@ onBeforeUnmount(() => {
 .brand-layer {
   position: absolute;
   inset: 24px;
-  border: 1px solid rgba(36, 87, 245, 0.08);
+  outline: 1px solid rgba(0, 94, 161, 0.08);
   border-radius: 32px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.08));
 }
@@ -513,7 +526,7 @@ onBeforeUnmount(() => {
   width: min(100%, 480px);
   padding: 32px;
   border-radius: 30px;
-  border: 1px solid var(--color-border-light);
+  outline: 1px solid rgba(220, 227, 235, 0.15);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 30px 80px rgba(15, 23, 42, 0.14);
 }
@@ -534,21 +547,34 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 28px 0 24px;
   padding: 6px;
-  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 8px;
   background: rgba(15, 23, 42, 0.04);
 }
 
 .tab-btn {
   min-height: 46px;
-  border-radius: 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--color-text-secondary);
   font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .tab-btn.active {
   background: #fff;
   color: var(--color-text-primary);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.tab-btn:focus-visible {
+  outline: 3px solid rgba(0, 94, 161, 0.18);
+  outline-offset: 2px;
 }
 
 .feedback-banner {
@@ -684,16 +710,17 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 52px;
   padding: 0 48px;
-  border: 1px solid var(--color-border);
+  outline: 1px solid rgba(192, 199, 211, 0.3);
+  border: none;
   border-radius: 16px;
   background: rgba(248, 250, 252, 0.82);
   transition:
-    border-color 0.2s ease,
+    outline-color 0.2s ease,
     box-shadow 0.2s ease;
 }
 
 .form-input:focus {
-  border-color: rgba(36, 87, 245, 0.55);
+  outline-color: rgba(0, 94, 161, 0.55);
   box-shadow: var(--shadow-focus);
 }
 
@@ -733,6 +760,39 @@ onBeforeUnmount(() => {
   width: 16px;
   height: 16px;
   accent-color: var(--color-primary);
+}
+
+.primary-btn {
+  min-height: 52px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--color-primary) 0%, #1d74d8 100%);
+  color: #fff;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  cursor: pointer;
+  box-shadow: 0 16px 30px rgba(0, 94, 161, 0.2);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 36px rgba(0, 94, 161, 0.26);
+}
+
+.primary-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 12px 22px rgba(0, 94, 161, 0.2);
+}
+
+.primary-btn:focus-visible {
+  outline: 3px solid rgba(0, 94, 161, 0.2);
+  outline-offset: 3px;
 }
 
 .submit-btn {

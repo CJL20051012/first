@@ -1,0 +1,24 @@
+<svg width="1200" height="675" viewBox="0 0 1200 675" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="675" rx="36" fill="url(#bg)"/>
+  <circle cx="1014" cy="144" r="126" fill="rgba(255,255,255,0.08)"/>
+  <circle cx="1082" cy="536" r="168" fill="rgba(255,255,255,0.06)"/>
+  <rect x="116" y="108" width="232" height="438" rx="52" fill="#F7E4A6"/>
+  <rect x="172" y="60" width="120" height="92" rx="26" fill="#EFE3C1"/>
+  <rect x="148" y="176" width="168" height="116" rx="24" fill="#0B1E34"/>
+  <path d="M168 356C168 335.013 185.013 318 206 318H258C278.987 318 296 335.013 296 356V438C296 458.987 278.987 476 258 476H206C185.013 476 168 458.987 168 438V356Z" fill="#102743"/>
+  <path d="M476 470C562 404 616 380 712 336C806 294 886 208 960 150" stroke="#F8D98A" stroke-width="18" stroke-linecap="round"/>
+  <path d="M474 528C564 500 648 474 724 450C812 422 872 378 924 334" stroke="#CFA24C" stroke-width="14" stroke-linecap="round"/>
+  <rect x="454" y="108" width="446" height="210" rx="34" fill="rgba(11,30,52,0.22)" stroke="rgba(255,255,255,0.12)"/>
+  <text x="500" y="174" fill="#F8E3A7" font-size="34" font-family="Arial, sans-serif" letter-spacing="5">CONSUMER RESEARCH</text>
+  <text x="500" y="248" fill="white" font-size="74" font-weight="700" font-family="Arial, sans-serif">KWEICHOW MOUTAI</text>
+  <text x="500" y="300" fill="#F8E9C4" font-size="30" font-family="Arial, sans-serif">Direct sales mix / Premium liquor resilience</text>
+  <rect x="454" y="372" width="450" height="172" rx="30" fill="rgba(255,255,255,0.1)"/>
+  <text x="500" y="438" fill="#F7F1DF" font-size="28" font-family="Arial, sans-serif">Revenue growth remains resilient.</text>
+  <text x="500" y="488" fill="#F7F1DF" font-size="28" font-family="Arial, sans-serif">Focus on channel inventory and batch price.</text>
+  <defs>
+    <linearGradient id="bg" x1="62" y1="44" x2="1106" y2="642" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0A1529"/>
+      <stop offset="1" stop-color="#74501F"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -8,6 +8,7 @@ coverage/
 *.jpeg
 *.webp
 *.html
+!/index.html
 .chrome-headless/
 .edge-headless/
 .env
@@ -19,3 +20,13 @@ backend/.jqwik-database/
 backend/.jqwik-database
 backend/scripts/__pycache__/
 .github/.DS_Store
+.claude/
+google_stitch_code/
+tmp_video_frames/
+backend;D/
+*_FIX_REPORT.md
+*_FIX_SUMMARY.md
+*_CRASH_FIX_REPORT.md
+*_CONSISTENCY_REPORT.md
+PROJECT_ANALYSIS.md
+.env.production.example.updated

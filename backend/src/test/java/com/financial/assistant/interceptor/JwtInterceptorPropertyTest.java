@@ -39,6 +39,32 @@ class JwtInterceptorPropertyTest {
   }
 
   @Test
+  void allowsAnonymousAccessForPublicMarketEndpoint() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/market/indices");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean allowed = interceptor.preHandle(request, response, new Object());
+
+    assertTrue(allowed);
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    assertNull(request.getAttribute("userId"));
+    verifyNoInteractions(jwtUtil);
+  }
+
+  @Test
+  void allowsAnonymousAccessForPublicNewsEndpoint() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/news/financial");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean allowed = interceptor.preHandle(request, response, new Object());
+
+    assertTrue(allowed);
+    assertEquals(HttpServletResponse.SC_OK, response.getStatus());
+    assertNull(request.getAttribute("userId"));
+    verifyNoInteractions(jwtUtil);
+  }
+
+  @Test
   void rejectsAnonymousAccessForProtectedUserEndpoint() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/user/favorites");
     MockHttpServletResponse response = new MockHttpServletResponse();

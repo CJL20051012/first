@@ -63,7 +63,7 @@ public class ExternalAIContentProvider implements AIContentProvider {
   }
 
   private String callExternal(String task, Map<String, Object> input, String fallback) {
-    if (!properties.isExternalEnabled()) {
+    if (!properties.isDeepSeekEnabled()) {
       return fallback;
     }
 
@@ -76,7 +76,7 @@ public class ExternalAIContentProvider implements AIContentProvider {
 
       Request.Builder requestBuilder =
           new Request.Builder()
-              .url(properties.getEndpoint())
+              .url(properties.resolveChatCompletionsUrl())
               .post(RequestBody.create(objectMapper.writeValueAsString(payload), JSON));
       if (properties.getApiKey() != null && !properties.getApiKey().isBlank()) {
         requestBuilder.header("Authorization", "Bearer " + properties.getApiKey());

@@ -1,15 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { reactive } from 'vue'
 import ScreenerView from '../ScreenerView.vue'
 
-const pushMock = vi.fn(() => Promise.resolve())
 const fetchResultsMock = vi.fn(() => Promise.resolve())
-const fetchFavoritesMock = vi.fn(() => Promise.resolve())
-const addFavoriteMock = vi.fn(() => Promise.resolve())
-const notifyInfoMock = vi.fn()
-const notifySuccessMock = vi.fn()
-
 const screenerStoreState = reactive({
   filters: {
     keyword: '',
@@ -19,6 +14,9 @@ const screenerStoreState = reactive({
     minYoyRevenue: '',
     minYoyNetProfit: '',
     minFactorScore: '',
+    minPe: '',
+    maxPe: '',
+    market: '',
     sortBy: 'factorScore',
     order: 'desc',
     page: 1,
@@ -31,103 +29,101 @@ const screenerStoreState = reactive({
   loaded: true,
   totalPages: 1,
   fetchResults: fetchResultsMock,
-  updateFilter: vi.fn((key, value) => {
-    screenerStoreState.filters[key] = value
-  }),
-  setPage: vi.fn((page) => {
-    screenerStoreState.filters.page = page
-  }),
+  updateFilter: vi.fn(),
+  setPage: vi.fn(),
   resetFilters: vi.fn()
 })
-
-const userStoreState = reactive({
-  isLoggedIn: false,
-  favorites: [],
-  fetchFavorites: fetchFavoritesMock,
-  addFavorite: addFavoriteMock
-})
-
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: pushMock })
-}))
 
 vi.mock('@/stores/screener.js', () => ({
   useScreenerStore: () => screenerStoreState
 }))
 
-vi.mock('@/stores/user.js', () => ({
-  useUserStore: () => userStoreState
-}))
-
-vi.mock('@/utils/notify.js', () => ({
-  notifyInfo: (...args) => notifyInfoMock(...args),
-  notifySuccess: (...args) => notifySuccessMock(...args)
-}))
-
 describe('ScreenerView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    Object.assign(screenerStoreState.filters, {
-      keyword: '',
-      industry: '',
-      minRoe: '',
-      maxDebtRatio: '',
-      minYoyRevenue: '',
-      minYoyNetProfit: '',
-      minFactorScore: '',
-      sortBy: 'factorScore',
-      order: 'desc',
-      page: 1,
-      size: 12
-    })
     screenerStoreState.results = [
       {
         code: '600519',
         name: '贵州茅台',
         industry: '白酒',
-        roe: 0.318,
-        debtRatio: 0.224,
-        yoyRevenue: 0.101,
-        yoyNetProfit: 0.087,
-        factorScore: 82.5,
-        profitabilityScore: 90,
-        growthScore: 72,
-        solvencyScore: 86,
-        cashflowScore: 80,
-        factorSummary: '综合因子较强',
-        missingFields: []
+        price: 1685.2,
+        change: 1.24,
+        pe: 28.45,
+        roe: 31.2,
+        yoyRevenue: 18.52,
+        factorScore: 88
       }
     ]
     screenerStoreState.total = 1
-    screenerStoreState.loaded = true
+    screenerStoreState.loading = false
     screenerStoreState.error = ''
-    userStoreState.isLoggedIn = false
-    userStoreState.favorites = []
+    screenerStoreState.loaded = true
+    screenerStoreState.totalPages = 1
+    screenerStoreState.filters.page = 1
+    screenerStoreState.filters.sortBy = 'factorScore'
+    screenerStoreState.filters.order = 'desc'
+    screenerStoreState.filters.minPe = ''
+    screenerStoreState.filters.maxPe = ''
+    screenerStoreState.filters.market = ''
+    screenerStoreState.updateFilter.mockClear()
+    screenerStoreState.setPage.mockClear()
   })
 
-  it('renders screener results and navigates to detail', async () => {
-    const wrapper = mount(ScreenerView)
+  it('renders screener results and links to detail', async () => {
+    const wrapper = mount(ScreenerView, {
+      global: { plugins: [createPinia()] }
+    })
     await flushPromises()
 
     expect(fetchResultsMock).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('贵州茅台')
     expect(wrapper.text()).toContain('600519.SH')
-
-    const detailButton = wrapper.findAll('button').find((button) => button.text() === '查看详情')
-    await detailButton.trigger('click')
-
-    expect(pushMock).toHaveBeenCalledWith('/stock/600519')
+    expect(wrapper.find('a[href="/stock/600519"]').exists()).toBe(true)
   })
 
-  it('redirects unauthenticated users when adding to observation pool', async () => {
-    const wrapper = mount(ScreenerView)
+  it('shows an empty state when real screener results are empty', async () => {
+    screenerStoreState.results = []
+    screenerStoreState.total = 0
+
+    const wrapper = mount(ScreenerView, {
+      global: { plugins: [createPinia()] }
+    })
     await flushPromises()
 
-    const favoriteButton = wrapper.findAll('button').find((button) => button.text() === '加入观察池')
-    await favoriteButton.trigger('click')
+    expect(wrapper.text()).toContain('暂无符合条件的股票')
+    expect(wrapper.text()).not.toContain('贵州茅台')
+  })
 
-    expect(notifyInfoMock).toHaveBeenCalledWith('请先登录后再加入观察池')
-    expect(pushMock).toHaveBeenCalledWith('/login')
-    expect(addFavoriteMock).not.toHaveBeenCalled()
+  it('requests backend sorting when clicking a sortable header', async () => {
+    const wrapper = mount(ScreenerView, {
+      global: { plugins: [createPinia()] }
+    })
+    await flushPromises()
+    fetchResultsMock.mockClear()
+
+    const peHeader = wrapper.findAll('th').find((header) => header.text().includes('PE'))
+    await peHeader.trigger('click')
+
+    expect(screenerStoreState.updateFilter).toHaveBeenCalledWith('sortBy', 'pe')
+    expect(screenerStoreState.updateFilter).toHaveBeenCalledWith('order', 'desc')
+    expect(screenerStoreState.setPage).toHaveBeenCalledWith(1)
+    expect(fetchResultsMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('requests another page from the backend pagination controls', async () => {
+    screenerStoreState.totalPages = 3
+    screenerStoreState.filters.page = 2
+
+    const wrapper = mount(ScreenerView, {
+      global: { plugins: [createPinia()] }
+    })
+    await flushPromises()
+    fetchResultsMock.mockClear()
+
+    const nextButton = wrapper.findAll('button').find((button) => button.text().includes('下一页'))
+    await nextButton.trigger('click')
+
+    expect(screenerStoreState.setPage).toHaveBeenCalledWith(3)
+    expect(fetchResultsMock).toHaveBeenCalledTimes(1)
   })
 })

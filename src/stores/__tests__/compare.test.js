@@ -28,19 +28,27 @@ describe('compare store', () => {
     ])
   })
 
-  it('loads compare and AI data', async () => {
+  it('loads compare data and retains AI provider metadata', async () => {
     getCompareData.mockResolvedValue({
-      companyAData: { revenue: 1505 },
-      companyBData: { revenue: 832 }
+      companyAData: { revenue: 1505, roe: 0.35, yoyRevenue: 0.18 },
+      companyBData: { revenue: 832, roe: 0.23, yoyRevenue: 0.12 }
     })
     getRadarData.mockResolvedValue({ dimensions: ['盈利能力'], companyA: [95], companyB: [78] })
-    getAICompareAnalysis.mockResolvedValue({ content: 'AI 对比摘要' })
+    getAICompareAnalysis.mockResolvedValue({
+      content: '谁更强：贵州茅台。为什么：ROE 更高。适合什么场景：适合稳健持有。',
+      provider: 'template',
+      source: 'template-fallback',
+      fallback: true,
+      generatedAt: '2026-04-19T03:31:20'
+    })
 
     await store.fetchOptions()
     await store.fetchCompareData()
 
     expect(store.companyAData.revenue).toBe(1505)
-    expect(store.aiContent).toBe('AI 对比摘要')
+    expect(store.aiContent).toContain('谁更强')
+    expect(store.aiMeta.fallback).toBe(true)
+    expect(store.aiSections.winner).toContain('贵州茅台')
   })
 
   it('keeps a preselected stock while fetching real options', async () => {

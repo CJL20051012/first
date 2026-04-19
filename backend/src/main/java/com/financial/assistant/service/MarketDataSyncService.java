@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,8 @@ import org.springframework.stereotype.Service;
 @Service
 @ConditionalOnProperty(name = "app.data.mode", havingValue = "real")
 public class MarketDataSyncService {
+
+  private static final Pattern A_SHARE_CODE_PATTERN = Pattern.compile("^\\d{6}$");
 
   private final AkshareCliClient akshareCliClient;
   private final StockBasicMapper stockBasicMapper;
@@ -87,8 +90,24 @@ public class MarketDataSyncService {
   }
 
   public int syncStockBasics() {
+    return syncStockBasics(appDataProperties.getNormalizedWatchlist());
+  }
+
+  public int syncStockBasicsForCodes(List<String> codes) {
+    return syncStockBasics(normalizeCodes(codes));
+  }
+
+  public int syncQuotesForCodes(List<String> codes) {
+    return syncQuotes(normalizeCodes(codes));
+  }
+
+  public int syncWatchlistQuotes() {
+    return syncQuotes(appDataProperties.getNormalizedWatchlist());
+  }
+
+  private int syncStockBasics(List<String> codes) {
     List<AkshareCliClient.StockBasicPayload> basics =
-        akshareCliClient.fetchStockBasics(appDataProperties.getNormalizedWatchlist());
+        akshareCliClient.fetchStockBasics(codes);
 
     for (AkshareCliClient.StockBasicPayload row : basics) {
       String code = row.code();
@@ -121,10 +140,9 @@ public class MarketDataSyncService {
     return basics.size();
   }
 
-  public int syncWatchlistQuotes() {
+  private int syncQuotes(List<String> codes) {
     LocalDateTime syncTime = LocalDateTime.now();
-    List<AkshareCliClient.QuotePayload> quotes =
-        akshareCliClient.fetchQuotes(appDataProperties.getNormalizedWatchlist());
+    List<AkshareCliClient.QuotePayload> quotes = akshareCliClient.fetchQuotes(codes);
     int syncedCount = 0;
 
     for (AkshareCliClient.QuotePayload quote : quotes) {
@@ -165,10 +183,10 @@ public class MarketDataSyncService {
 
     if (syncedCount == 0) {
       log.warn(
-          "No quote snapshots were synced for watchlist {}. Existing snapshots will be kept.",
-          appDataProperties.getNormalizedWatchlist());
+          "No quote snapshots were synced for codes {}. Existing snapshots will be kept.",
+          codes);
     }
-    log.info("Synced quote snapshots for {} watchlist stocks", syncedCount);
+    log.info("Synced quote snapshots for {} stocks", syncedCount);
     return syncedCount;
   }
 
@@ -177,18 +195,29 @@ public class MarketDataSyncService {
     int syncedCount = 0;
 
     for (String code : appDataProperties.getNormalizedWatchlist()) {
-      List<AkshareCliClient.FinancialPayload> reports =
-          akshareCliClient.fetchFinancialReports(code, syncScheduleProperties.getFinancialYears());
-      for (AkshareCliClient.FinancialPayload payload : reports) {
-        FinancialReport report = toFinancialReport(payload);
-        report.setSyncTime(syncTime);
-        upsertFinancialReport(report);
-        syncedCount++;
-      }
+      syncedCount += syncFinancialReportsForCode(code, syncTime);
     }
     log.info(
         "Synced financial reports for {} watchlist stocks",
         appDataProperties.getNormalizedWatchlist().size());
+    return syncedCount;
+  }
+
+  public int syncFinancialReportsForCode(String code) {
+    return syncFinancialReportsForCode(code, LocalDateTime.now());
+  }
+
+  private int syncFinancialReportsForCode(String code, LocalDateTime syncTime) {
+    List<AkshareCliClient.FinancialPayload> reports =
+        akshareCliClient.fetchFinancialReports(code, syncScheduleProperties.getFinancialYears());
+    int syncedCount = 0;
+    for (AkshareCliClient.FinancialPayload payload : reports) {
+      FinancialReport report = toFinancialReport(payload);
+      report.setSyncTime(syncTime);
+      upsertFinancialReport(report);
+      syncedCount++;
+    }
+    log.info("Synced {} financial report rows for {}", syncedCount, code);
     return syncedCount;
   }
 
@@ -233,7 +262,18 @@ public class MarketDataSyncService {
   }
 
   private Double scalePercent(Double percentValue) {
-    return percentValue == null ? null : percentValue / 100D;
+    return percentValue;
+  }
+
+  private List<String> normalizeCodes(List<String> codes) {
+    if (codes == null) {
+      return List.of();
+    }
+    return codes.stream()
+        .map(code -> code == null ? "" : code.trim())
+        .filter(code -> A_SHARE_CODE_PATTERN.matcher(code).matches())
+        .distinct()
+        .toList();
   }
 
   private String defaultString(String value) {

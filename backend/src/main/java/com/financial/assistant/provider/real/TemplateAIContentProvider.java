@@ -27,6 +27,12 @@ public class TemplateAIContentProvider implements AIContentProvider {
   public String getInterpretation(String stockCode, Integer year) {
     StockBasic stock = getStock(stockCode);
     FinancialReport report = getReport(stockCode, year);
+    if (report == null) {
+      return String.format(
+          Locale.ROOT,
+          "%s 当前仅有基础信息，暂无可用财报数据。请先关注行业景气度、业务结构和后续财报同步情况，现阶段不宜对盈利质量和现金流做过度推断。",
+          stock.getName());
+    }
     return String.format(
         Locale.ROOT,
         "%s %d 年报显示，公司%s，%s，%s，整体财务质量%s。",
@@ -44,6 +50,13 @@ public class TemplateAIContentProvider implements AIContentProvider {
     StockBasic stockB = getStock(codeB);
     FinancialReport reportA = getReport(codeA, year);
     FinancialReport reportB = getReport(codeB, year);
+    if (reportA == null || reportB == null) {
+      return String.format(
+          Locale.ROOT,
+          "%s 与 %s 的对比暂缺完整财报数据。当前更适合先核对两家公司最新财报是否已同步，再比较营收增长、ROE 与现金流表现。",
+          stockA.getName(),
+          stockB.getName());
+    }
 
     String strongerGrowth =
         defaultNumber(reportA.getYoyRevenue()) >= defaultNumber(reportB.getYoyRevenue())
@@ -102,10 +115,6 @@ public class TemplateAIContentProvider implements AIContentProvider {
                 .eq(FinancialReport::getCode, code)
                 .orderByDesc(FinancialReport::getYear)
                 .last("LIMIT 1"));
-    if (latest == null) {
-      throw new BusinessException(
-          404, ErrorKeys.DATA_UNAVAILABLE, "No financial report found for " + code);
-    }
     return latest;
   }
 

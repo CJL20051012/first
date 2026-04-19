@@ -17,5 +17,11 @@ public class SyncScheduleProperties {
 
   private String financialCron = "0 0 19 * * MON-FRI";
 
+  private String marketIndexCron = "0 */30 9-15 * * MON-FRI";
+
+  private String hotSectorCron = "0 30 15 * * MON-FRI";
+
+  private String financialNewsCron = "0 0 9-17/2 * * MON-FRI";
+
   private int financialYears = 6;
 }

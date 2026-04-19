@@ -39,9 +39,9 @@ powershell -ExecutionPolicy Bypass -File .\deploy\smoke-test.ps1
 ```powershell
 curl http://localhost:8080/actuator/health
 
-$loginBody = @{ username = "your-user"; password = "your-password" } | ConvertTo-Json
+$loginBody = @{ username = "your-admin"; password = "your-admin-password" } | ConvertTo-Json
 $login = Invoke-RestMethod -Uri "http://localhost:8080/api/user/login" -Method Post -ContentType "application/json" -Body $loginBody
-Invoke-RestMethod -Uri "http://localhost:8080/api/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
+Invoke-RestMethod -Uri "http://localhost:8080/api/admin/system/sync-status" -Headers @{ Authorization = "Bearer $($login.data.token)" }
 ```
 
 ## CI 等价命令

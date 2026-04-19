@@ -134,7 +134,7 @@ defineEmits(['select-year'])
 .year-item {
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--color-border);
+  outline: 1px solid rgba(192, 199, 211, 0.3);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.8);
   color: var(--color-text-secondary);
@@ -143,7 +143,7 @@ defineEmits(['select-year'])
 
 .year-item.active {
   background: linear-gradient(135deg, var(--color-primary), #3d7cff);
-  border-color: transparent;
+  outline-color: transparent;
   color: #fff;
 }
 </style>

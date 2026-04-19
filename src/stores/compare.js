@@ -2,17 +2,96 @@ import { defineStore } from 'pinia'
 import { getAICompareAnalysis, getCompareData, getRadarData } from '@/api/compare.js'
 import { getStockList } from '@/api/stock.js'
 
+function cleanSection(text) {
+  return String(text || '')
+    .replace(/^[\s:：-]+/, '')
+    .replace(/[\s。；;]+$/, '')
+    .trim()
+}
+
+function pickSection(content, patterns) {
+  for (const pattern of patterns) {
+    const matched = content.match(pattern)
+    const value = cleanSection(matched?.[1] || '')
+    if (value) {
+      return value
+    }
+  }
+
+  return ''
+}
+
 function parseAiSections(content) {
-  const normalized = String(content || '')
-  const who = normalized.match(/谁更强：([\s\S]*?)。为什么：/)
-  const why = normalized.match(/为什么：([\s\S]*?)。适合什么场景：/)
-  const scene = normalized.match(/适合什么场景：([\s\S]*)$/)
+  const normalized = String(content || '').replace(/\r/g, '').trim()
+  const firstBlock =
+    normalized
+      .split(/\n{2,}/)
+      .map((item) => item.trim())
+      .find(Boolean) || ''
+
+  const summary = pickSection(normalized, [
+    /摘要[:：]\s*([\s\S]*?)(?:亮点[:：]|风险[:：]|待验证问题[:：]|关键指标解释[:：]|$)/i,
+    /Summary[:：]\s*([\s\S]*?)(?:Highlights[:：]|Risks[:：]|Open Questions[:：]|Key Metrics[:：]|$)/i
+  ])
 
   return {
     full: normalized,
-    winner: who?.[1]?.trim() || '',
-    reason: why?.[1]?.trim() || '',
-    scenario: scene?.[1]?.trim() || ''
+    summary: summary || cleanSection(firstBlock),
+    winner: pickSection(normalized, [
+      /Who Wins[:：]\s*([\s\S]*?)(?:Why[:：]|Best Fit[:：]|$)/i,
+      /谁更强[:：]\s*([\s\S]*?)(?:为什么[:：]|适合什么场景[:：]|$)/i
+    ]),
+    reason: pickSection(normalized, [
+      /Why[:：]\s*([\s\S]*?)(?:Best Fit[:：]|$)/i,
+      /为什么[:：]\s*([\s\S]*?)(?:适合什么场景[:：]|$)/i,
+      /亮点[:：]\s*([\s\S]*?)(?:风险[:：]|待验证问题[:：]|关键指标解释[:：]|$)/i
+    ]),
+    scenario: pickSection(normalized, [
+      /Best Fit[:：]\s*([\s\S]*?)(?:Risks[:：]|Open Questions[:：]|Key Metrics[:：]|$)/i,
+      /适合什么场景[:：]\s*([\s\S]*?)(?:风险[:：]|待验证问题[:：]|关键指标解释[:：]|$)/i
+    ]),
+    risk: pickSection(normalized, [
+      /风险[:：]\s*([\s\S]*?)(?:待验证问题[:：]|关键指标解释[:：]|$)/i,
+      /Risks[:：]\s*([\s\S]*?)(?:Open Questions[:：]|Key Metrics[:：]|$)/i
+    ]),
+    questions: pickSection(normalized, [
+      /待验证问题[:：]\s*([\s\S]*?)(?:关键指标解释[:：]|$)/i,
+      /Open Questions[:：]\s*([\s\S]*?)(?:Key Metrics[:：]|$)/i
+    ]),
+    indicators: pickSection(normalized, [
+      /关键指标解释[:：]\s*([\s\S]*)$/i,
+      /Key Metrics[:：]\s*([\s\S]*)$/i
+    ])
+  }
+}
+
+function averageMetric(companyAData, companyBData, key) {
+  const left = Number(companyAData?.[key] || 0)
+  const right = Number(companyBData?.[key] || 0)
+  return Number(((left + right) / 2).toFixed(2))
+}
+
+function buildBenchmarkData(companyAData, companyBData) {
+  if (!companyAData || !companyBData) {
+    return null
+  }
+
+  return {
+    revenue: averageMetric(companyAData, companyBData, 'revenue'),
+    netProfit: averageMetric(companyAData, companyBData, 'netProfit'),
+    roe: averageMetric(companyAData, companyBData, 'roe'),
+    debtRatio: averageMetric(companyAData, companyBData, 'debtRatio'),
+    yoyRevenue: averageMetric(companyAData, companyBData, 'yoyRevenue'),
+    yoyNetProfit: averageMetric(companyAData, companyBData, 'yoyNetProfit')
+  }
+}
+
+function emptyAiMeta() {
+  return {
+    provider: '',
+    source: '',
+    fallback: false,
+    generatedAt: ''
   }
 }
 
@@ -25,14 +104,12 @@ export const useCompareStore = defineStore('compare', {
     companyB: null,
     companyAData: null,
     companyBData: null,
+    benchmarkName: '',
+    benchmarkData: null,
     radarData: null,
     aiContent: '',
-    aiSections: {
-      full: '',
-      winner: '',
-      reason: '',
-      scenario: ''
-    },
+    aiSections: parseAiSections(''),
+    aiMeta: emptyAiMeta(),
     compareLoading: false,
     radarLoading: false,
     aiLoading: false,
@@ -70,7 +147,7 @@ export const useCompareStore = defineStore('compare', {
       } catch (error) {
         this.stockOptions = []
         this.optionsLoaded = false
-        this.error = error?.message || '对比公司列表加载失败'
+        this.error = error?.message || 'Failed to load compare options'
         throw error
       } finally {
         this.optionsLoading = false
@@ -81,9 +158,12 @@ export const useCompareStore = defineStore('compare', {
       if (!this.companyA || !this.companyB) {
         this.companyAData = null
         this.companyBData = null
+        this.benchmarkName = ''
+        this.benchmarkData = null
         this.radarData = null
         this.aiContent = ''
         this.aiSections = parseAiSections('')
+        this.aiMeta = emptyAiMeta()
         return
       }
 
@@ -99,28 +179,41 @@ export const useCompareStore = defineStore('compare', {
       ])
 
       if (compareResult.status === 'fulfilled') {
-        this.companyAData = compareResult.value.companyAData
-        this.companyBData = compareResult.value.companyBData
+        this.companyAData = compareResult.value.companyAData || null
+        this.companyBData = compareResult.value.companyBData || null
+        this.benchmarkName = compareResult.value.benchmarkName || 'Industry Benchmark'
+        this.benchmarkData =
+          compareResult.value.benchmarkData ||
+          buildBenchmarkData(this.companyAData, this.companyBData)
       } else {
         this.companyAData = null
         this.companyBData = null
-        this.error = compareResult.reason?.message || '对比数据加载失败'
+        this.benchmarkName = ''
+        this.benchmarkData = null
+        this.error = compareResult.reason?.message || 'Failed to load compare data'
       }
 
       if (radarResult.status === 'fulfilled') {
         this.radarData = radarResult.value
       } else {
         this.radarData = null
-        this.error ||= radarResult.reason?.message || '雷达图加载失败'
+        this.error ||= radarResult.reason?.message || 'Failed to load radar data'
       }
 
       if (aiResult.status === 'fulfilled') {
         this.aiContent = aiResult.value.content || ''
         this.aiSections = parseAiSections(this.aiContent)
+        this.aiMeta = {
+          provider: aiResult.value.provider || '',
+          source: aiResult.value.source || '',
+          fallback: Boolean(aiResult.value.fallback),
+          generatedAt: aiResult.value.generatedAt || ''
+        }
       } else {
         this.aiContent = ''
         this.aiSections = parseAiSections('')
-        this.error ||= aiResult.reason?.message || 'AI 对比分析加载失败'
+        this.aiMeta = emptyAiMeta()
+        this.error ||= aiResult.reason?.message || 'Failed to load AI compare analysis'
       }
 
       this.compareLoading = false

@@ -25,6 +25,8 @@ public class User {
 
   private String avatar;
 
+  private String role;
+
   private LocalDateTime createTime;
 
   private LocalDateTime updateTime;

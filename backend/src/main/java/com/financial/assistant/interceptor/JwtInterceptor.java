@@ -75,6 +75,8 @@ public class JwtInterceptor implements HandlerInterceptor {
     String method = request.getMethod();
     return uri.startsWith("/api/stock/")
         || uri.startsWith("/api/compare/")
+        || uri.startsWith("/api/market/")
+        || uri.startsWith("/api/news/")
         || "/api/ai/interpret".equals(uri)
         || "/api/user/login".equals(uri)
         || "/api/user/register".equals(uri)

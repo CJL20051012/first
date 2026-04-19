@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import fc from 'fast-check'
 import LoginView from '../LoginView.vue'
@@ -36,7 +36,7 @@ vi.mock('@/stores/user.js', async () => {
       }),
       actions: {
         async login(username, password) {
-          storeLoginMock(username, password)
+          return storeLoginMock(username, password)
         },
         logout() {
           this.token = null
@@ -60,10 +60,10 @@ function mountLoginView() {
 
 describe('LoginView Property Tests', () => {
   beforeEach(() => {
-    pushMock.mockClear()
-    loginMock.mockClear()
-    registerMock.mockClear()
-    storeLoginMock.mockClear()
+    pushMock.mockReset()
+    loginMock.mockReset()
+    registerMock.mockReset()
+    storeLoginMock.mockReset()
     setActivePinia(createPinia())
   })
 
@@ -166,5 +166,49 @@ describe('LoginView Property Tests', () => {
       ),
       { numRuns: 100 }
     )
+  })
+
+  it('uses the primary submit button style and disables it while submitting', async () => {
+    let resolveLogin
+    storeLoginMock.mockReturnValue(new Promise((resolve) => {
+      resolveLogin = resolve
+    }))
+
+    const wrapper = mountLoginView()
+    const inputs = wrapper.findAll('.form-input')
+    const submitButton = wrapper.find('.submit-btn')
+
+    expect(submitButton.classes()).toContain('primary-btn')
+
+    await inputs[0].setValue('alice')
+    await inputs[1].setValue('password123')
+    await wrapper.find('form').trigger('submit')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.submit-btn').attributes('disabled')).toBeDefined()
+
+    resolveLogin({ token: 'dev-mock-token:alice', devFallback: true })
+    await flushPromises()
+
+    expect(pushMock).toHaveBeenCalledWith('/')
+    wrapper.unmount()
+  })
+
+  it('completes login and navigates home when the store resolves through dev fallback', async () => {
+    storeLoginMock.mockResolvedValue({ token: 'dev-mock-token:demo', devFallback: true })
+
+    const wrapper = mountLoginView()
+    const inputs = wrapper.findAll('.form-input')
+
+    await inputs[0].setValue('demo')
+    await inputs[1].setValue('password123')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(storeLoginMock).toHaveBeenCalledWith('demo', 'password123')
+    expect(pushMock).toHaveBeenCalledWith('/')
+    expect(wrapper.find('.error-message').exists()).toBe(false)
+
+    wrapper.unmount()
   })
 })

@@ -4,6 +4,10 @@ server:
 spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:mock}
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/financial_assistant?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8}
     username: ${DB_USERNAME:root}
@@ -40,20 +44,29 @@ security:
     window-seconds: 60
 
 app:
+  admin:
+    enabled: ${APP_ADMIN_ENABLED:false}
+    username: ${APP_ADMIN_USERNAME:admin}
+    password: ${APP_ADMIN_PASSWORD:}
+    nickname: ${APP_ADMIN_NICKNAME:系统管理员}
   data:
     mode: ${APP_DATA_MODE:mock}
     watchlist: ${APP_WATCHLIST:600519,000858,601318,600036}
   ai:
     provider: ${APP_AI_PROVIDER:template}
-    endpoint: ${APP_AI_ENDPOINT:}
+    base-url: ${APP_AI_BASE_URL:https://api.deepseek.com}
     api-key: ${APP_AI_API_KEY:}
-    model: ${APP_AI_MODEL:}
+    model: ${APP_AI_MODEL:deepseek-chat}
     timeout-millis: ${APP_AI_TIMEOUT_MILLIS:15000}
+    temperature: ${APP_AI_TEMPERATURE:0.2}
   sync:
     startup-enabled: ${APP_SYNC_STARTUP_ENABLED:true}
     stock-basics-cron: ${APP_SYNC_STOCK_BASICS_CRON:0 0 6 * * *}
     quote-cron: ${APP_SYNC_QUOTE_CRON:0 0 18 * * MON-FRI}
     financial-cron: ${APP_SYNC_FINANCIAL_CRON:0 0 19 * * MON-FRI}
+    market-index-cron: ${APP_SYNC_MARKET_INDEX_CRON:0 */30 9-15 * * MON-FRI}
+    hot-sector-cron: ${APP_SYNC_HOT_SECTOR_CRON:0 30 15 * * MON-FRI}
+    financial-news-cron: ${APP_SYNC_FINANCIAL_NEWS_CRON:0 0 9-17/2 * * MON-FRI}
     financial-years: ${APP_SYNC_FINANCIAL_YEARS:6}
 
 akshare:

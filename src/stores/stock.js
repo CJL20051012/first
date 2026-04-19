@@ -1,5 +1,5 @@
 ﻿import { defineStore } from 'pinia'
-import { getFinancialTrend, getStockDetail, getStockList } from '@/api/stock.js'
+import { getFinancialData, getFinancialTrend, getStockDetail, getStockList } from '@/api/stock.js'
 
 export const useStockStore = defineStore('stock', {
   state: () => ({
@@ -75,6 +75,31 @@ export const useStockStore = defineStore('stock', {
       this.trendLoading = false
     },
 
+    async fetchFinancialYear(code, year, force = false) {
+      const numericYear = Number(year)
+      if (!code || !numericYear) {
+        return null
+      }
+
+      if (!force && this.financialDataByYear[numericYear]) {
+        return this.financialDataByYear[numericYear]
+      }
+
+      const financial = await getFinancialData(code, numericYear)
+      if (financial) {
+        const normalizedYear = Number(financial.year || numericYear)
+        this.financialDataByYear = {
+          ...this.financialDataByYear,
+          [normalizedYear]: financial
+        }
+        this.financialTrend = Object.values(this.financialDataByYear).sort((left, right) => {
+          return Number(left?.year || 0) - Number(right?.year || 0)
+        })
+      }
+
+      return financial
+    },
+
     resetDetailState() {
       this.currentStock = null
       this.financialTrend = []
@@ -86,7 +111,7 @@ export const useStockStore = defineStore('stock', {
     },
 
     setYear(year) {
-      this.selectedYear = year
+      this.selectedYear = Number(year) || this.selectedYear
     },
 
     setTab(tab) {

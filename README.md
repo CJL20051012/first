@@ -13,7 +13,7 @@
 ## v2 主要能力
 
 - 智能选股页：按行业、ROE、资产负债率、营收同比、净利同比、综合因子评分、关键词、排序字段组合筛选
-- 个股研究工作台：更多指标卡片、可切换的趋势图指标组、AI 解读、结构化研究报告、因子评分与数据质量提示
+- 个股研究工作台：更多指标卡片、可切换的趋势图指标组、真实模式按需补齐财务趋势、AI 解读、结构化研究报告、因子评分与数据质量提示
 - 研究报告中心：生成报告、保存快照、按代码/名称/摘要检索、导出 Markdown、导出打印友好 HTML
 - 专业对比页：按年度对比、指标差值、优劣标记、三段式 AI 结论
 - 研究空间：观察池备注、标签、研究状态，收藏/历史/报告分页展示
@@ -92,7 +92,7 @@ Copy-Item .env.production.example .env.production
 - `JWT_SECRET`
 - `MYSQL_PASSWORD`
 - `MYSQL_ROOT_PASSWORD`
-- 如需接入外部 AI：`APP_AI_PROVIDER=external`、`APP_AI_ENDPOINT`、`APP_AI_API_KEY`、`APP_AI_MODEL`
+- 如需接入 DeepSeek：`APP_AI_PROVIDER=deepseek`、`APP_AI_BASE_URL`、`APP_AI_API_KEY`、`APP_AI_MODEL`；未配置 Key 时会回退模板分析
 
 ### 2. 运行预检查
 
@@ -123,8 +123,8 @@ powershell -ExecutionPolicy Bypass -File .\deploy\smoke-test.ps1
 
 GitHub Actions 会固定执行：
 
-- `npm run test:unit`
-- `npm run build`
+- `npm.cmd run test:unit`
+- `npm.cmd run build`
 - `mvn -B clean test -q`（工作目录：`backend`）
 - `docker compose config -q`
 
@@ -135,7 +135,7 @@ GitHub Actions 会固定执行：
 - `POST /api/research/report/save`
 - `GET /api/research/reports?page=1&size=20&keyword=600519`
 - `GET /api/research/reports/{id}`
-- `GET /api/system/sync-status`（需登录）
+- `GET /api/admin/system/sync-status`（需管理员）
 - `GET /api/user/favorites?page=1&size=20`
 - `GET /api/user/history?page=1&size=20`
 
@@ -145,11 +145,13 @@ GitHub Actions 会固定执行：
 
 - [部署说明](./docs/deployment.md)
 - [发布清单](./docs/release-checklist.md)
+- [交付范围与审查清单](./docs/delivery-scope.md)
 - [系统架构](./docs/architecture.md)
 - [答辩提纲](./docs/demo-outline.md)
 
 ## 当前限制
 
 - 聚焦 A 股 6 位代码，不扩展港股、美股
-- AI 默认采用模板分析；生产环境可配置外部大模型 provider，失败时自动回退模板分析
+- 真实模式下详情页首次遇到缺失财务趋势时，会按股票代码实时拉取 AKShare 公开财报并落库；拉取失败时只提示缺失，不伪造数据
+- AI 默认采用模板分析；生产环境可配置 DeepSeek provider，失败或未配置 Key 时自动回退模板分析
 - 默认部署方式仍为单机 Docker Compose，适合作品集展示、课程答辩和中小规模演示

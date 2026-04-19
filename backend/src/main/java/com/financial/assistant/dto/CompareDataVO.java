@@ -12,4 +12,13 @@ public class CompareDataVO {
   private CompanyFinancialMetrics companyAData;
 
   private CompanyFinancialMetrics companyBData;
+
+  private String benchmarkName;
+
+  private CompanyFinancialMetrics benchmarkData;
+
+  public CompareDataVO(CompanyFinancialMetrics companyAData, CompanyFinancialMetrics companyBData) {
+    this.companyAData = companyAData;
+    this.companyBData = companyBData;
+  }
 }

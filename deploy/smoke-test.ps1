@@ -1,10 +1,20 @@
 param(
   [string]$BackendBaseUrl = "http://localhost:8080",
   [string]$FrontendBaseUrl = "http://localhost:8088",
-  [string]$Password = "SmokePass123!"
+  [string]$Password = "SmokePass123!",
+  [string]$AdminUsername = $env:APP_ADMIN_USERNAME,
+  [string]$AdminPassword = $env:APP_ADMIN_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($AdminUsername)) {
+  $AdminUsername = "admin"
+}
+
+if ([string]::IsNullOrWhiteSpace($AdminPassword)) {
+  $AdminPassword = "change-me-admin-password"
+}
 
 function Add-Result {
   param(
@@ -130,7 +140,21 @@ try {
     Add-Result $results "research_report_detail" $false "missing saved report id"
   }
 
-  $systemStatus = Invoke-RestMethod -Uri "$BackendBaseUrl/api/system/sync-status" -Headers @{ Authorization = "Bearer $token" }
+  $normalUserDenied = $false
+  try {
+    Invoke-RestMethod -Uri "$BackendBaseUrl/api/admin/system/sync-status" -Headers @{ Authorization = "Bearer $token" } | Out-Null
+  }
+  catch {
+    $normalUserDenied = $true
+  }
+  Add-Result $results "admin_sync_status_denies_normal_user" $normalUserDenied "expected admin-only access"
+
+  $adminLoginBody = @{ username = $AdminUsername; password = $AdminPassword } | ConvertTo-Json
+  $adminLogin = Invoke-RestMethod -Uri "$BackendBaseUrl/api/user/login" -Method Post -Headers $jsonHeaders -Body $adminLoginBody
+  $adminToken = $adminLogin.data.token
+  Add-Result $results "admin_login" ($adminLogin.code -eq 200 -and -not [string]::IsNullOrWhiteSpace($adminToken)) ("user=" + $AdminUsername)
+
+  $systemStatus = Invoke-RestMethod -Uri "$BackendBaseUrl/api/admin/system/sync-status" -Headers @{ Authorization = "Bearer $adminToken" }
   Add-Result $results "system_sync_status" ($systemStatus.code -eq 200 -and -not [string]::IsNullOrWhiteSpace($systemStatus.data.dataSource)) ("source=" + $systemStatus.data.dataSource)
 }
 catch {

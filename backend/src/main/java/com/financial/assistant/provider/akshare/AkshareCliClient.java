@@ -51,6 +51,18 @@ public class AkshareCliClient {
         new TypeReference<>() {});
   }
 
+  public List<MarketIndexPayload> fetchMarketIndices() {
+    return run(List.of("market-indices"), new TypeReference<>() {});
+  }
+
+  public List<SectorHotPayload> fetchHotSectors() {
+    return run(List.of("hot-sectors"), new TypeReference<>() {});
+  }
+
+  public List<FinancialNewsPayload> fetchFinancialNews() {
+    return run(List.of("financial-news"), new TypeReference<>() {});
+  }
+
   public void ensureConfigured() {
     if (properties.getPythonCommand() == null || properties.getPythonCommand().isBlank()) {
       throw new BusinessException(
@@ -166,4 +178,25 @@ public class AkshareCliClient {
       Double operatingCashFlow,
       Double yoyRevenue,
       Double yoyNetProfit) {}
+
+  public record MarketIndexPayload(
+      String code,
+      String name,
+      Double point,
+      Double changeAmount,
+      Double changePercent,
+      Double volume,
+      Double amount,
+      String updateTime) {}
+
+  public record SectorHotPayload(
+      String sectorName,
+      Double changePercent,
+      Double turnoverAmount,
+      String leadingStock,
+      Integer stockCount,
+      String tradeDate) {}
+
+  public record FinancialNewsPayload(
+      String title, String content, String source, String publishTime, String url) {}
 }

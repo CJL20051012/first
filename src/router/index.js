@@ -5,6 +5,11 @@ const routes = [
   {
     path: '/',
     name: 'Home',
+    component: () => import('@/views/HomePage.vue')
+  },
+  {
+    path: '/old-home',
+    name: 'OldHome',
     component: () => import('@/views/HomeView.vue')
   },
   {
@@ -26,10 +31,26 @@ const routes = [
     meta: { requiresAuth: true, layout: 'app' }
   },
   {
-    path: '/system',
-    name: 'System',
-    component: () => import('@/views/SystemStatusView.vue'),
+    path: '/news',
+    name: 'News',
+    component: () => import('@/views/NewsCenterView.vue'),
+    meta: { layout: 'app' }
+  },
+  {
+    path: '/notifications',
+    name: 'Notifications',
+    component: () => import('@/views/NotificationsView.vue'),
     meta: { requiresAuth: true, layout: 'app' }
+  },
+  {
+    path: '/admin/system',
+    name: 'AdminSystem',
+    component: () => import('@/views/SystemStatusView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, layout: 'app' }
+  },
+  {
+    path: '/system',
+    redirect: '/admin/system'
   },
   {
     path: '/screener',
@@ -54,6 +75,11 @@ const routes = [
     name: 'Search',
     component: () => import('@/views/SearchResultsView.vue'),
     meta: { layout: 'app' }
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    redirect: '/'
   }
 ]
 
@@ -65,11 +91,21 @@ const router = createRouter({
   }
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const userStore = useUserStore()
 
   if (to.meta.requiresAuth && !userStore.isLoggedIn) {
     return '/login'
+  }
+
+  if (to.meta.requiresAdmin) {
+    if (!userStore.userInfo && userStore.token) {
+      await userStore.initializeSession()
+    }
+
+    if (!userStore.isAdmin) {
+      return '/'
+    }
   }
 
   if (to.name === 'Login' && userStore.isLoggedIn) {

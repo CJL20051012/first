@@ -12,7 +12,8 @@ export function useStockDetail(stockCode) {
   const stockStore = useStockStore()
   const userStore = useUserStore()
   const reportStore = useResearchReportStore()
-  const { content, loading, error, fetchAI, reload } = useAI()
+  const { content, loading, error, provider, source, fallback, generatedAt, fetchAI, reload } =
+    useAI()
   const favoriteFeedback = ref('')
 
   const currentFinancial = computed(
@@ -141,6 +142,10 @@ export function useStockDetail(stockCode) {
     aiContent: content,
     aiLoading: loading,
     aiError: error,
+    aiProvider: provider,
+    aiSource: source,
+    aiFallback: fallback,
+    aiGeneratedAt: generatedAt,
     favoriteFeedback,
     currentFinancial,
     isFavorited,

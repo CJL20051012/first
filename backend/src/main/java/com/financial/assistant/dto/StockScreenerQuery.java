@@ -25,9 +25,16 @@ public class StockScreenerQuery {
 
   private Double minFactorScore;
 
+  private Double minPe;
+
+  private Double maxPe;
+
+  @Size(max = 20, message = "市场参数长度不能超过 20 个字符")
+  private String market;
+
   @Pattern(
       regexp =
-          "^(code|name|roe|debtRatio|yoyRevenue|yoyNetProfit|change|factorScore|profitabilityScore|growthScore|solvencyScore|valuationScore|cashflowScore)?$",
+          "^(code|name|roe|debtRatio|yoyRevenue|yoyNetProfit|change|pe|factorScore|profitabilityScore|growthScore|solvencyScore|valuationScore|cashflowScore)?$",
       message = "不支持的排序字段")
   private String sortBy;
 
