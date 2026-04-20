@@ -98,6 +98,17 @@
       </div>
       <div v-else :class="layoutMode === 'grid' ? 'report-grid' : 'report-list'">
         <article v-for="report in visibleReports" :key="report.id" class="research-card card">
+          <div class="research-card__cover">
+            <img
+              v-if="getReportShowcase(report.stockCode)?.image"
+              :src="getReportShowcase(report.stockCode).image"
+              :alt="report.stockName || report.stockCode"
+              class="research-card__cover-img"
+            >
+            <div v-else class="research-card__cover-placeholder">
+              {{ report.stockCode }}
+            </div>
+          </div>
           <div class="research-card__top">
             <span class="tag">个股研报快照</span>
             <time>{{ formatSnapshotTime(report.createTime) }}</time>
@@ -225,6 +236,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import WorkspaceSidebar from '@/components/WorkspaceSidebar.vue'
 import { useResearchReportStore } from '@/stores/research-report.js'
+import { getReportShowcase } from '@/constants/report-showcase.js'
 import { copyText } from '@/utils/download.js'
 import { formatDateTime } from '@/utils/format.js'
 import { notifyInfo, notifySuccess } from '@/utils/notify.js'
@@ -653,6 +665,30 @@ onMounted(async () => {
   min-height: 292px;
   padding: 24px;
   border-left: 4px solid var(--color-primary);
+}
+
+.research-card__cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-surface-container, #eef2f6);
+}
+
+.research-card__cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.research-card__cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  background: linear-gradient(135deg, #dde8f5 0%, #c8d8ed 100%);
 }
 
 .research-card:nth-child(2n) {

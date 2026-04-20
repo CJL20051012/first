@@ -48,14 +48,8 @@
         <TrendingUp class="h-32 w-32" />
       </div>
       <div class="mb-4 flex items-center space-x-3">
-        <div class="h-10 w-10 overflow-hidden rounded-full border-2 border-white/20 shadow-inner">
-          <img
-            alt="分析师头像"
-            class="h-full w-full object-cover"
-            crossorigin="anonymous"
-            referrerpolicy="no-referrer"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBX4arL3-d0aaECrUrEioNDWKTJIkMMJQ19HRxW1BeUxgSH8P-kklFN3yaq-XSMWggFDG-quFETgXF7lAI7e0TH-nsDNQQeRPcLOIUjJyfmKKBN3XnopI0VIbXhchjUJiIqtLaTg9L1dMdSPhS3YtkK-njMlCqFTdVtp4hIXJWFjNXN2Pn8dK1_PjYmvtflI8zCCHwJf-vDZwn_0L5CLYBbicXiaAUCQPOAWLdBWEo0zijpq14K3r8oWlDqp_S9nwFDlF1UFbZeMFcZ"
-          />
+        <div class="analyst-avatar h-10 w-10 rounded-full border-2 border-white/20 shadow-inner">
+          <span>AI</span>
         </div>
         <div>
           <div class="text-xs font-bold">高级分析师</div>
@@ -361,6 +355,17 @@ function openNews(news) {
 </script>
 
 <style scoped>
+.analyst-avatar {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fff;
+  flex-shrink: 0;
+}
+
 .membership-field {
   display: grid;
   gap: 6px;

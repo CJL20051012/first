@@ -66,8 +66,7 @@ const defaultReports = [
     title: '新能源汽车出海专题：供应链全球化布局的机会与挑战',
     summary: '头部车企加速海外产能建设，报告中心会优先承接已保存的真实研报快照。',
     alt: '数据图表展示',
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuAoEEtbiROrkohLFeTsaGlS9CIOymlbCvTCUZOPFPbj4WqNnUZ6fG6vvE9akTUjbE73S1WZSl76hKh095lLC1yQjzx8kEUl4yBBNKyijBYduDpW2K26ifV71EDVktN_HacxYQ85rfff91AQj0s-xhrLtJW5s33By0dioHdQ-wEXUYRL0kPs2B_SiCSrjq5oZ1qtyyzCA5KLFRrZ_L0S90zn7U-pz9yqKcA5U94sNEcuRyZtWlX9pI--5NAp6lXVzL_hT1lHAg4IEnO2',
+    image: new URL('@/assets/report-covers/byd-2024.svg', import.meta.url).href,
     tagClass: `${tagBaseClass} bg-primary/10 text-primary`
   },
   {
@@ -76,8 +75,7 @@ const defaultReports = [
     title: '零售行业存货周转率下行：识别资产负债表中的风险信号',
     summary: '通过研报中心查看已同步快照，避免在首页注入无来源的静态结论。',
     alt: '研报分析',
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuAkV3aEoAtTfD9cTZNznEiu9rCaYvJfV8SW1njnPVVMu9Gnu3teMCISPN9beTodyoLn3HhE5gxBMpXSQG9MvhubfgRctpBFKkcd83-_ug9GGFGsa5KJXt3VV_PuYkUORvFXq4ObYyfzcCrDId7Rd498P4NuNWz5cT0de78evmf-uX4gHws3Cl9Q8bJE32_1lUZXSLDYObatmkZ3_m6p9AuHKTry9I0qKmlZ7xsckgwfRdv51CEHBHlB_DkOrgYW7jRqvixSwTUbn5Ye',
+    image: new URL('@/assets/report-covers/ningde-times-2024.svg', import.meta.url).href,
     analyst: '研报中心 · 演示封面',
     tagClass: `${tagBaseClass} bg-red-100 text-tertiary`
   }

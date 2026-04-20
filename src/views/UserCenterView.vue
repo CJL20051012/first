@@ -186,7 +186,13 @@
         <div v-else class="work-grid">
           <article v-for="work in pagedWorks" :key="`${work.type}-${work.id}`" class="work-card card">
             <div class="work-visual" :class="work.tone">
-              <span>{{ work.stockCode || 'RESEARCH' }}</span>
+              <img
+                v-if="getReportShowcase(work.stockCode)?.image"
+                :src="getReportShowcase(work.stockCode).image"
+                :alt="work.stockCode"
+                class="work-visual__img"
+              >
+              <span v-else>{{ work.stockCode || 'RESEARCH' }}</span>
             </div>
             <div class="work-card__header">
               <h3>{{ work.title }}</h3>
@@ -339,6 +345,7 @@ import { importUserData } from '@/api/user.js'
 import { useUserStore } from '@/stores/user.js'
 import { formatDateTime } from '@/utils/format.js'
 import { notifyError, notifySuccess } from '@/utils/notify.js'
+import { getReportShowcase } from '@/constants/report-showcase.js'
 
 const WORKS_PER_PAGE = 4
 
@@ -1025,6 +1032,17 @@ onMounted(() => {
   margin-bottom: 18px;
   border-radius: 18px;
   background: linear-gradient(135deg, #dceef3, #6e8794);
+  overflow: hidden;
+  position: relative;
+}
+
+.work-visual__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
 }
 
 .work-visual--market {
